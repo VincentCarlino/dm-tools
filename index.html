@@ -3,31 +3,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DM tools</title>
-<meta name="description" content="A small set of tools for running tabletop games: a music and ambience soundboard, a gachapon prize machine and a storyteller GM screen.">
+<meta name="description" content="A workspace for running tabletop games: open a music soundboard, a gachapon prize machine and a GM screen side by side, then drag to reorder and resize them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1b0f16;--panel:#26151f;--line:#43283a;--ink:#f4e8ec;--mut:#bfa3b1;--acc:#5fd3b6}
+:root{color-scheme:dark;--bg:#140b11;--panel:#26151f;--line:#43283a;--ink:#f4e8ec;--mut:#bfa3b1;--acc:#5fd3b6}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#3d1b2e 0,#1b0f16 60%) fixed;color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif}
-main{max-width:1000px;margin:0 auto;padding:clamp(32px,7vw,88px) max(5vw,16px)}
-h1{font:700 clamp(38px,6vw,60px)/1.05 "Alegreya SC",Georgia,serif;margin:0 0 8px}
-p.lede{color:var(--mut);margin:0 0 32px;max-width:52ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-a.tool{display:grid;gap:6px;align-content:start;min-height:170px;padding:22px;border-radius:18px;border:1px solid var(--line);color:inherit;text-decoration:none;background:linear-gradient(155deg,color-mix(in srgb,var(--h) 22%,var(--panel)),var(--panel) 62%);transition:border-color .25s,transform .25s}
-a.tool:hover,a.tool:focus-visible{border-color:var(--h);transform:translateY(-2px);outline:none}
-a.tool small{color:var(--h);font-size:14px;font-weight:700}
-a.tool strong{font:700 26px/1.1 "Alegreya SC",Georgia,serif}
-a.tool span{color:var(--mut)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+#ws{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:16px;min-height:100vh}
+#ws.empty{align-items:center;justify-content:center}
+
+.add{display:grid;place-items:center;width:200px;height:200px;border:2.5px dashed #6b4359;border-radius:22px;background:none;color:var(--mut);transition:border-color .2s,color .2s,background .2s}
+.add:hover,.add:focus-visible{border-color:var(--acc);color:var(--acc);background:#5fd3b60d;outline:none}
+.add svg{width:44%;height:44%}
+#ws.empty .add{width:min(320px,70vw);height:min(320px,70vw);border-radius:32px;border-width:3px}
+
+.panel{position:relative;display:flex;flex-direction:column;width:640px;height:760px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 30px -18px #000}
+.panel.lift{z-index:10;box-shadow:0 24px 60px -16px #000c;border-color:var(--acc);cursor:grabbing}
+.bar{display:flex;align-items:center;gap:2px;height:42px;padding:0 6px 0 14px;background:#1d1018;border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none;flex:none}
+.bar strong{font:700 17px/1 "Alegreya SC",Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sp{flex:1}
+.bar button,.bar a{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--mut);text-decoration:none;font-size:18px;line-height:1}
+.bar button:hover,.bar a:hover{background:#ffffff14;color:var(--ink)}
+.panel iframe{flex:1;width:100%;border:0;background:#1b0f16}
+.rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--line) 50%,var(--line) 58%,transparent 58%,transparent 70%,var(--line) 70%,var(--line) 78%,transparent 78%)}
+.rz:hover{background:linear-gradient(135deg,transparent 50%,var(--acc) 50%,var(--acc) 58%,transparent 58%,transparent 70%,var(--acc) 70%,var(--acc) 78%,transparent 78%)}
+body.busy iframe{pointer-events:none}
+body.busy{user-select:none}
+body.busy.rsz{cursor:nwse-resize}
+
+.pick{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0a0509b3;z-index:50}
+.pick[hidden]{display:none}
+.sheet{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 30px 80px -20px #000}
+.sheet h2{font:700 26px/1.1 "Alegreya SC",Georgia,serif;margin:0 0 14px}
+.opt{display:grid;gap:2px;width:100%;text-align:left;margin-top:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(155deg,color-mix(in srgb,var(--h) 20%,var(--panel)),var(--panel) 65%)}
+.opt:hover,.opt:focus-visible{border-color:var(--h);outline:none}
+.opt strong{font:700 20px/1.15 "Alegreya SC",Georgia,serif}
+.opt span{color:var(--mut);font-size:15px}
+.close{margin-top:14px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d}
+
+@media(max-width:700px){.panel{width:100%!important}#ws{padding:10px;gap:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<main>
-  <h1>DM tools</h1>
-  <p class="lede">Things to keep open behind the screen.</p>
-  <nav class="grid">
-    <a class="tool" href="soundboard/" style="--h:#5fd3b6"><small>At the table</small><strong>Bardic soundboard</strong><span>Looping music with smooth transitions, layered ambiences, scenes, room reverb and EQ.</span></a>
-    <a class="tool" href="gachapon/" style="--h:#ffb36b"><small>Shopkeeping</small><strong>Gachapon Counter</strong><span>Pull the lever on a capsule machine full of magic items.</span></a>
-    <a class="tool" href="gm-screen/" style="--h:#a493ff"><small>Running the game</small><strong>Storyteller GM screen</strong><span>Spotlight tracker, clocks, blessings and curses, scene shifts, initiative and HP.</span></a>
-  </nav>
+<main id="ws" class="empty">
+  <button class="add" id="add" aria-label="Add a tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </main>
+<div class="pick" id="pick" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pt">
+  <h2 id="pt">Add a tool</h2><div id="plist"></div>
+  <button class="close" id="pclose">Cancel</button>
+</div></div>
+
+<script>
+{
+const TOOLS=[
+  {id:'soundboard',name:'Bardic soundboard',src:'soundboard/',h:'#5fd3b6',w:720,ht:820,desc:'Looping music with smooth transitions, layered ambiences, scenes, room reverb and EQ.'},
+  {id:'gachapon',name:'Gachapon Counter',src:'gachapon/',h:'#ffb36b',w:560,ht:720,desc:'Pull the lever on a capsule machine full of magic items.'},
+  {id:'gm-screen',name:'Storyteller GM screen',src:'gm-screen/',h:'#a493ff',w:520,ht:780,desc:'Spotlight tracker, clocks, blessings and curses, scene shifts, initiative and HP.'}];
+const KEY='dmtools.layout.v1',$=s=>document.querySelector(s),ws=$('#ws'),add=$('#add'),pick=$('#pick'),els={};
+let L=[];
+try{L=(JSON.parse(localStorage.getItem(KEY))||[]).filter(s=>TOOLS.some(t=>t.id===s.id))}catch(e){L=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}};
+const tool=id=>TOOLS.find(t=>t.id===id);
+const clampW=w=>Math.max(320,Math.min(w,ws.clientWidth-32));
+
+function mount(s){const t=tool(s.id),p=document.createElement('section');p.className='panel';p.dataset.id=t.id;p.setAttribute('aria-label',t.name);
+  p.innerHTML=`<header class="bar"><strong>${t.name}</strong><span class="sp"></span>
+    <button data-act="prev" aria-label="Move ${t.name} earlier" title="Move earlier">‹</button>
+    <button data-act="next" aria-label="Move ${t.name} later" title="Move later">›</button>
+    <a href="${t.src}" target="_blank" rel="noopener" aria-label="Open ${t.name} in its own tab" title="Open in its own tab">↗</a>
+    <button data-act="close" aria-label="Close ${t.name}" title="Close">×</button></header>
+    <iframe src="${t.src}" title="${t.name}" allow="autoplay; fullscreen; clipboard-write"></iframe><div class="rz" title="Drag to resize"></div>`;
+  p.style.width=clampW(s.w)+'px';p.style.height=s.h+'px';ws.insertBefore(p,add);els[t.id]=p}
+/* Order is set with CSS order, never by moving nodes: moving an iframe in the DOM reloads it (and would stop the music). */
+function apply(){L.forEach((s,i)=>{els[s.id].style.order=i});add.style.order=L.length;add.hidden=L.length>=TOOLS.length;ws.classList.toggle('empty',!L.length);save()}
+L.forEach(mount);apply();
+
+function openPick(){$('#plist').innerHTML=TOOLS.filter(t=>!els[t.id]).map(t=>`<button class="opt" data-id="${t.id}" style="--h:${t.h}"><strong>${t.name}</strong><span>${t.desc}</span></button>`).join('');pick.hidden=false;$('#plist .opt')?.focus()}
+const closePick=()=>{pick.hidden=true;add.focus()};
+add.addEventListener('click',openPick);
+$('#pclose').addEventListener('click',closePick);
+pick.addEventListener('click',e=>{if(e.target===pick)return closePick();const b=e.target.closest('.opt');if(!b||els[b.dataset.id])return;const t=tool(b.dataset.id),s={id:t.id,w:t.w,h:t.ht};
+  L.push(s);mount(s);apply();pick.hidden=true;els[t.id].scrollIntoView({behavior:'smooth',block:'nearest'});els[t.id].querySelector('.bar button').focus()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!pick.hidden)closePick()});
+
+ws.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=b.closest('.panel').dataset.id,i=L.findIndex(s=>s.id===id);
+  if(b.dataset.act==='close'){els[id].remove();delete els[id];L.splice(i,1);apply();add.focus();return}
+  const j=b.dataset.act==='prev'?i-1:i+1;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];apply();b.focus()});
+
+/* drag to reorder, corner to resize */
+let drag=null,rs=null;
+ws.addEventListener('pointerdown',e=>{if(e.button!==0)return;
+  const rz=e.target.closest('.rz');
+  if(rz){const p=rz.parentElement,r=p.getBoundingClientRect();rs={p,s:L.find(s=>s.id===p.dataset.id),x:e.clientX,y:e.clientY,w:r.width,h:r.height};document.body.classList.add('busy','rsz');rz.setPointerCapture(e.pointerId);e.preventDefault();return}
+  const bar=e.target.closest('.bar');if(!bar||e.target.closest('button,a'))return;
+  const p=bar.parentElement,r=p.getBoundingClientRect();drag={p,id:p.dataset.id,gx:e.clientX-r.left,gy:e.clientY-r.top,last:null};
+  p.classList.add('lift');document.body.classList.add('busy');bar.setPointerCapture(e.pointerId);e.preventDefault()});
+addEventListener('pointermove',e=>{
+  if(rs){rs.s.w=clampW(rs.w+e.clientX-rs.x);rs.s.h=Math.max(240,rs.h+e.clientY-rs.y);rs.p.style.width=rs.s.w+'px';rs.p.style.height=rs.s.h+'px';return}
+  if(!drag)return;const p=drag.p;p.style.transform='';
+  const under=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList&&x.classList.contains('panel')&&x!==p);
+  if(under&&under.dataset.id!==drag.last){const a=L.findIndex(s=>s.id===drag.id),b=L.findIndex(s=>s.id===under.dataset.id);const[m]=L.splice(a,1);L.splice(b,0,m);apply();drag.last=under.dataset.id}
+  else if(!under)drag.last=null;
+  const r=p.getBoundingClientRect();p.style.transform=`translate(${e.clientX-drag.gx-r.left}px,${e.clientY-drag.gy-r.top}px)`});
+function end(){if(rs){rs=null;document.body.classList.remove('busy','rsz');save()}
+  if(drag){const p=drag.p;drag=null;p.style.transition='transform .2s';p.style.transform='';setTimeout(()=>{p.style.transition='';p.classList.remove('lift')},200);document.body.classList.remove('busy');save()}}
+addEventListener('pointerup',end);addEventListener('pointercancel',end);
+addEventListener('resize',()=>{for(const s of L)els[s.id].style.width=clampW(s.w)+'px'});
+}
+</script>
 </body></html>

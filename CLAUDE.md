@@ -3,7 +3,7 @@
 A static site of tabletop tools, hosted on GitHub Pages from the `main` branch root. Pushing to `main` publishes it, usually within a minute or two. There is no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs.
 
 ```
-index.html               landing page linking every tool (add a card here for any new tool)
+index.html               workspace: tools open side by side as resizable, reorderable panels (iframes)
 soundboard/              Bardic soundboard
   index.html             the whole app (Web Audio API)
   audio/manifest.json    the song library, loaded on every page load
@@ -17,9 +17,15 @@ scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
 
 Links between pages must be relative (the site lives under `/dm-tools/`, not at the domain root).
 
+## The workspace (root index.html)
+
+The landing page starts blank with a dotted "+" button. Each tool opens once (no duplicates) as a panel holding an iframe of the tool's page; panels drag by their title bar to reorder and resize from the bottom-right corner. The layout (which tools, order, sizes) is saved in localStorage under `dmtools.layout.v1`.
+
+Panels are reordered with the CSS `order` property, never by moving DOM nodes: moving an iframe in the DOM reloads it, which would stop the soundboard's music. Keep it that way.
+
 ## Adding a new tool
 
-Put it in its own folder as `index.html`, keep asset paths relative, and add a card for it in the root `index.html`.
+Put it in its own folder as `index.html` with relative asset paths, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
 
 ## Adding audio to the soundboard
 
