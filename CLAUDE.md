@@ -1,6 +1,6 @@
 # DM tools
 
-A static site of tabletop tools, hosted on GitHub Pages from the `main` branch root. Pushing to `main` publishes it, usually within a minute or two. There is no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs.
+A static site of tabletop tools, hosted on GitHub Pages. Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes it, usually within a couple of minutes. There is no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs.
 
 ```
 index.html               workspace: tools open side by side as resizable, reorderable panels (iframes)
@@ -12,6 +12,8 @@ soundboard/              Bardic soundboard
 gachapon/index.html      Gachapon Counter (Lever Edition)
 gm-screen/index.html     Storyteller GM screen
 scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
+gate.js                  password gate included by every page
+.github/workflows/       deploy workflow (writes auth.js from the SITE_PASSWORD secret)
 .nojekyll                keeps GitHub Pages from running Jekyll
 ```
 
@@ -23,9 +25,17 @@ The landing page starts blank with a dotted "+" button. Each tool opens once (no
 
 Panels are reordered with the CSS `order` property, never by moving DOM nodes: moving an iframe in the DOM reloads it, which would stop the soundboard's music. Keep it that way.
 
+## Password gate
+
+Every page loads `auth.js` then `gate.js` at the top of `<head>` (`../auth.js` and `../gate.js` from a tool folder). `auth.js` is never committed (it's in `.gitignore`): the deploy workflow writes it from the `SITE_PASSWORD` repository secret as a SHA-256 hash of `dm-tools:` + password, and the deploy fails if the secret is missing. A correct entry is remembered in localStorage (`dmtools.auth`) and shared by every page, so the workspace and its tool panels unlock together. Changing the secret and redeploying locks everyone out until they enter the new password.
+
+On localhost with no `auth.js`, the gate is off for testing. On any other host with no `auth.js`, the site shows a locked notice instead of opening.
+
+This only hides the site from casual visitors. The repository is public, so the pages and audio are readable on GitHub and the hash can be guessed offline. Never write the password itself into the repo.
+
 ## Adding a new tool
 
-Put it in its own folder as `index.html` with relative asset paths, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
+Put it in its own folder as `index.html` with relative asset paths, add the two gate script tags right after `<meta charset>`, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
 
 ## Adding audio to the soundboard
 
