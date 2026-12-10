@@ -1,0 +1,60 @@
+# DM tools
+
+A static site of tabletop tools, hosted on GitHub Pages from the `main` branch root. Pushing to `main` publishes it, usually within a minute or two. There is no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs.
+
+```
+index.html               landing page linking every tool (add a card here for any new tool)
+soundboard/              Bardic soundboard
+  index.html             the whole app (Web Audio API)
+  audio/manifest.json    the song library, loaded on every page load
+  audio/music/           music files
+  audio/ambience/        ambience loop files
+gachapon/index.html      Gachapon Counter (Lever Edition)
+gm-screen/index.html     Storyteller GM screen
+scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
+.nojekyll                keeps GitHub Pages from running Jekyll
+```
+
+Links between pages must be relative (the site lives under `/dm-tools/`, not at the domain root).
+
+## Adding a new tool
+
+Put it in its own folder as `index.html`, keep asset paths relative, and add a card for it in the root `index.html`.
+
+## Adding audio to the soundboard
+
+When the owner attaches audio files and asks to add them, for each file:
+
+1. Decide whether it is `music` or `ambience` (ask only if it's genuinely unclear).
+2. Run the script from the repo root, filling in what you know:
+   ```
+   node scripts/add-audio.mjs music "/path/to/file.mp3" --name "Five Armies" --tag Combat --color "#ff6a55" --desc "One short line" --bpm 120 --credit "Kevin MacLeod (incompetech.com), CC BY 4.0"
+   node scripts/add-audio.mjs ambience "/path/to/rain.mp3" --name "Heavy rain" --volume 0.6
+   ```
+3. Commit (`Add <name> to soundboard`) and push to `main`.
+
+Manifest fields:
+
+- Music: `id`, `name`, `file`, plus optional `tag` (e.g. Exploration, Tavern, Combat, Dungeon), `desc`, `color`, `bpm` and `beats` (beats per bar, default 4), `loop` ([start, end] in seconds), `credit`.
+- Ambience: `id`, `name`, `file`, plus optional `desc`, `volume` (0 to 1, default 0.7), `loop`, `credit`.
+- `bpm` turns on "land on the next bar line" for that track. Bars are counted from the loop start, so it only lines up if the file starts on a downbeat.
+- Without `loop`, silence at both ends is trimmed automatically before looping.
+- `credit` is shown in the soundboard footer. Add it for anything licensed CC BY.
+- Top-level `scenes` (optional): `{ "name": "Dragon's lair", "track": "<music id>", "amb": { "<ambience id>": 0.6 }, "eq": "<eq preset id>", "room": "<room preset id>", "fx": "<transition sound id>" }`. Built-in ids: tracks `road`, `tavern`, `combat`, `crypt`; ambiences `rain`, `thunder`, `wind`, `fire`, `night`, `stream`, `ocean`, `cave`; EQ presets `flat`, `shop`, `gramo`, `warm`, `bright`, `boom`; rooms `dry`, `same`, `next`, `hall`, `cave`, `shop`, `corr`, `far`; transition sounds `whoosh`, `drum`, `harp`, `swell`.
+- `"placeholders": false` hides the synthesized placeholder tracks, ambiences and built-in scenes once the library has real files.
+
+Prefer MP3 for the widest browser support. Keep files under 100 MB each (GitHub's per-file limit).
+
+## Licensing
+
+The repository and site are public, so anything committed is published. Only commit audio and text the owner has the right to redistribute (their own work, CC0, CC BY with credit, the SRD under CC BY 4.0, or a license that allows it). Flag Patreon or paid music, YouTube rips, and text copied from published books or D&D Beyond before committing it.
+
+## Testing locally
+
+`fetch()` needs a web server, so serve the repo rather than opening files directly:
+
+```
+python3 -m http.server 8000
+```
+
+then visit http://localhost:8000.

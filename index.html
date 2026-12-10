@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DM tools</title>
+<meta name="description" content="A small set of tools for running tabletop games: a music and ambience soundboard, a gachapon prize machine and a storyteller GM screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b0f16;--panel:#26151f;--line:#43283a;--ink:#f4e8ec;--mut:#bfa3b1;--acc:#5fd3b6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#3d1b2e 0,#1b0f16 60%) fixed;color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:clamp(32px,7vw,88px) max(5vw,16px)}
+h1{font:700 clamp(38px,6vw,60px)/1.05 "Alegreya SC",Georgia,serif;margin:0 0 8px}
+p.lede{color:var(--mut);margin:0 0 32px;max-width:52ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+a.tool{display:grid;gap:6px;align-content:start;min-height:170px;padding:22px;border-radius:18px;border:1px solid var(--line);color:inherit;text-decoration:none;background:linear-gradient(155deg,color-mix(in srgb,var(--h) 22%,var(--panel)),var(--panel) 62%);transition:border-color .25s,transform .25s}
+a.tool:hover,a.tool:focus-visible{border-color:var(--h);transform:translateY(-2px);outline:none}
+a.tool small{color:var(--h);font-size:14px;font-weight:700}
+a.tool strong{font:700 26px/1.1 "Alegreya SC",Georgia,serif}
+a.tool span{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+  <h1>DM tools</h1>
+  <p class="lede">Things to keep open behind the screen.</p>
+  <nav class="grid">
+    <a class="tool" href="soundboard/" style="--h:#5fd3b6"><small>At the table</small><strong>Bardic soundboard</strong><span>Looping music with smooth transitions, layered ambiences, scenes, room reverb and EQ.</span></a>
+    <a class="tool" href="gachapon/" style="--h:#ffb36b"><small>Shopkeeping</small><strong>Gachapon Counter</strong><span>Pull the lever on a capsule machine full of magic items.</span></a>
+    <a class="tool" href="gm-screen/" style="--h:#a493ff"><small>Running the game</small><strong>Storyteller GM screen</strong><span>Spotlight tracker, clocks, blessings and curses, scene shifts, initiative and HP.</span></a>
+  </nav>
+</main>
+</body></html>

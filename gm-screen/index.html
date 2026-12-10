@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyteller GM Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working table tool, warm and quick to scan mid-session
+   IDEA: a folded cardstock GM screen, each tool a stuck-on insert
+   PICTURE: the panels themselves: dial clocks, spotlight queue, HP counters
+   COLOUR and TYPE: aubergine table, paper cards, coral for bad news, teal for good, Rubik
+   LAYOUT: jump row, then a 3-column screen that stacks to 1 on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#3a2547,#1c1224);--card:light-dark(#fbf8f2,#2a1f33);--ink:light-dark(#1d1a24,#f1ecf5);
+--mute:light-dark(#6b6475,#a99fb4);--line:light-dark(#e4ddd2,#3f3349);--bad:#e8553a;--good:#1f9a8a;--acc:#f2b632;--soft:light-dark(#f3eee5,#342840)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(3vw,14px) 8px;color:#fff;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+header p{margin:4px 0 0;color:#d9cbe3;font-size:14px}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{color:#fff;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:99px;background:rgba(255,255,255,.12)}
+.jump a:hover,.jump a:focus-visible{background:rgba(255,255,255,.25)}
+main{padding:8px max(3vw,14px) 40px;columns:3 360px;column-gap:16px}
+section{break-inside:avoid;background:var(--card);border-radius:14px;padding:16px;margin:0 0 16px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18)}
+h2{font-size:20px;margin:0 0 4px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:500;font-size:14px}
+button:hover{border-color:var(--mute)}
+button.pri{background:var(--ink);color:var(--card);border-color:var(--ink)}
+button.x{min-height:32px;padding:2px 9px;background:none;border:0;color:var(--mute);font-size:18px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{font-size:16px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--card);width:100%}
+textarea{resize:vertical;min-height:44px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1 1 120px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:32px;font-size:13px;background:none}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+ol,ul{list-style:none;margin:0;padding:0}
+.q li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;margin-bottom:6px;background:var(--soft)}
+.q li .n{flex:1;font-weight:500}
+.q li:first-child{background:color-mix(in srgb,var(--acc) 30%,var(--card));}
+.q .tag{font-size:12px;color:var(--mute)}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--good)}
+.clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.clock{background:var(--soft);border-radius:12px;padding:10px;text-align:center}
+.clock svg{width:110px;height:110px;display:block;margin:2px auto}
+.clock input{text-align:center;font-weight:500;padding:4px 6px}
+.clock.done{background:color-mix(in srgb,var(--bad) 22%,var(--card))}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top;text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500;border:0}
+td.k{font-weight:700;font-size:12px;white-space:nowrap;color:var(--mute)}
+td.b{color:var(--bad)}td.g{color:var(--good)}
+tr.hit td{background:color-mix(in srgb,var(--acc) 30%,var(--card))}
+.result{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:17px;font-weight:500;display:none}
+.result.on{display:block}.result.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));border-left:5px solid var(--bad)}
+.result.good{background:color-mix(in srgb,var(--good) 16%,var(--card));border-left:5px solid var(--good)}
+.result small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.cols{display:grid;gap:10px}
+.cols h3{font-size:15px;margin:0 0 6px}
+.cols div{background:var(--soft);border-radius:10px;padding:10px}
+.cols li{padding:6px 8px;border-radius:7px;font-size:14px}
+.cols li.hit{background:color-mix(in srgb,var(--acc) 40%,var(--card));font-weight:500}
+.cols li em{display:block;font-size:12px;color:var(--mute)}
+.hp li{background:var(--soft);border-radius:10px;padding:10px;margin-bottom:8px}
+.hp .big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hp li.dead{opacity:.55}.hp li.dead .big{text-decoration:line-through}
+.hp .bar i{background:var(--bad)}
+.init li:first-child{background:var(--soft)}.init li.cur{outline:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 30%,var(--card))}.init input{width:4.2em;padding:4px 6px;text-align:right;font-weight:700}
+.bul li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px}
+.bul b{padding-top:9px;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111;color:#fff;border-radius:99px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;font-size:14px;z-index:5}
+.toast.on{display:flex}.toast button{background:#fff;color:#111;border:0;min-height:32px}
+.tog{background:none;border:0;padding:0 4px 0 0;min-height:40px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px;text-align:left}
+.tog::before{content:"";width:9px;height:9px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);flex:none}
+section.shut .tog::before{transform:rotate(-45deg)}
+section.shut .bd,section.shut h2>:not(.tog){display:none}
+section.shut h2{margin:0}
+.sample{font-size:12px;color:#d9cbe3;margin:0 max(3vw,14px)}
+@media(prefers-reduced-motion:no-preference){.clock path{transition:fill .25s}.flash{animation:fl .5s}@keyframes fl{from{transform:scale(.97)}}}
+@media(max-width:600px){.bul li{grid-template-columns:1fr}.bul b{padding:0}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Storyteller GM screen</h1></div>
+  <nav class="jump" aria-label="Tools">
+    <a href="#spot">Spotlight</a><a href="#clk">Clocks</a><a href="#bc">Blessings &amp; curses</a><a href="#scene">Scene shift</a><a href="#bul">PC bullets</a><a href="#ini">Initiative</a><a href="#hp">HP</a>
+  </nav>
+</header>
+<p class="sample" id="sampleNote">Loaded with sample characters and clocks so you can see it working. Rename or delete them.</p>
+<main>
+  <section id="spot">
+    <h2>Spotlight tracker <span class="seg" role="group" aria-label="Mode"><button data-mode="queue">Queue</button><button data-mode="slider">Slider</button></span></h2>
+    <p class="hint" id="spotHint"></p>
+    <ol class="q" id="spotList"></ol>
+    <div class="row" style="margin-top:10px"><input id="pcName" placeholder="Add a PC" aria-label="PC name"><button class="pri" id="pcAdd">Add</button><button id="newSession" hidden>New session (−1 all)</button></div>
+  </section>
+
+  <section id="clk">
+    <h2>Clocks <button class="pri" id="clkAdd">+ Clock</button></h2>
+    <p class="hint">Start most at 4 to 6. Tick down as PCs act, or as the threat advances. Telling players a clock is running creates tension.</p>
+    <div class="clocks" id="clkList"></div>
+  </section>
+
+  <section id="bc">
+    <h2>Blessings &amp; curses <span class="row"><button id="rollBad" style="color:var(--bad)">Roll bad</button><button id="rollGood" style="color:var(--good)">Roll good</button></span></h2>
+    <p class="hint">For complications, rewards and flavouring crits. Read the scene and look for connections.</p>
+    <div class="result" id="bcRes" aria-live="polite"></div>
+    <div class="scroll"><table><thead><tr><th>Bad news</th><th></th><th>Good news</th></tr></thead><tbody id="bcBody"></tbody></table></div>
+  </section>
+
+  <section id="scene">
+    <h2>Scene shift <button id="sceneDraw">Draw one each</button></h2>
+    <p class="hint">Cut the dull stretches and jump to where players make decisions.</p>
+    <div class="cols" id="sceneCols"></div>
+  </section>
+
+  <section id="bul">
+    <h2>PC bullets</h2>
+    <p class="hint">Keywords only: patrons, rivals, curses, crushes, goals. Reach for these when stakes should feel personal.</p>
+    <ul class="bul" id="bulList"></ul>
+  </section>
+
+  <section id="ini">
+    <h2>Initiative <span class="row"><span class="tag" id="round" style="font-size:14px;font-weight:500"></span></span></h2>
+    <ol class="q init" id="iniList" style="margin-top:8px"></ol>
+    <div class="row" style="margin-top:10px"><input id="iniName" placeholder="Name" aria-label="Combatant name"><input id="iniRoll" type="number" inputmode="numeric" placeholder="Roll" aria-label="Initiative roll" style="flex:0 0 80px"><button class="pri" id="iniAdd">Add</button></div>
+    <div class="row" style="margin-top:8px"><button id="iniNext" class="pri">Next turn</button><button id="iniPCs">Add all PCs</button><button id="iniClear">Clear</button></div>
+  </section>
+
+  <section id="hp">
+    <h2>HP tracker</h2>
+    <p class="hint">Count damage up toward max, so the same card works for any baddie.</p>
+    <ul class="hp" id="hpList"></ul>
+    <div class="row"><input id="hpName" placeholder="Name" aria-label="Enemy name"><input id="hpMax" type="number" inputmode="numeric" placeholder="Max HP" aria-label="Max HP" style="flex:0 0 96px"><button class="pri" id="hpAdd">Add</button></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const BC=[["EFFICACY","You only partially achieve your goal","You hit the bullseye of your goal"],["TIME / RESOURCES","You waste time or a resource","You gain some time, or resources"],["NEXT MOVE","You accidentally create an obstacle for yourself or an ally","You create an opening for yourself or an ally"],["INFLUENCE","You accidentally scare, anger or hurt someone","You impress, ridicule, scare someone, or endear yourself to them"],["COURSE OF ACTION","To achieve your goal, you must sacrifice or do something in exchange","You gain information on a possible course of action"],["REVELATION","Bad news is revealed","You gain a useful clue"],["OBJECT","You lose, break or drop an item","You gain a useful object"],["DRAW ATTENTION","You attract attention, the bad kind","You attract attention, the good kind"],["DIRECT ATTENTION","You accidentally draw someone's attention to the wrong thing","You can draw someone's attention right where you want it"],["WEAKNESS","You accidentally reveal a weakness of yours","A weakness of your opponent is revealed"],["ENVIRONMENT","You accidentally cause damage to your environment or create a hazard","You reshape the environment to work in your advantage"],["YOUR SAFETY","You hurt yourself or become vulnerable","You become better protected"],["OTHERS' SAFETY","Someone else gets hurt","You can protect someone else"],["STABILITY","An effect or situation becomes unstable","You stabilize a volatile situation or effect"],["HIDDEN DANGER","A danger you hadn't noticed comes into play","You notice a danger before it comes into play"],["PAST DEED","A past misdeed comes back to bite you","You reap the reward for a past deed"],["NEW ACTOR","Someone you don't want here enters the scene","The right person enters the scene at the perfect time"],["HARD CHOICE","A hard choice between two bad outcomes is presented","A hard choice between two good outcomes is presented"]];
+const SCENE=[["Narrate a transition",[["Streamline travel and re-situate","“By the time you arrive at the docks, the sun is already setting.”"],["Show scene change through an object","Flowers wilting to show time passing."],["Follow an object to the next scene","A rat scurries off to the sewers, where we find the characters again."]]],
+["Prompt the players",[["“As this scene comes to a close...”",""],["What are the last thoughts lingering on your mind?",""],["Tell us what we see.",""],["How does your character feel about the future ahead?",""],["Where do we see your character next?",""]]],
+["Introduce urgency",[["Put the PCs in danger","An arrow flies by from a bush."],["Give new, sudden information","A scream echoes from the street."],["Foreshadow trouble","The sound of footsteps approaching."]]]];
+const KEY="gmscreen-v1",uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const seed=()=>({sample:true,mode:"queue",pcs:[["Wren"],["Tobias"],["Ilse"],["Marrow"]].map(([n],i)=>({id:uid(),name:n,spot:[1,0,2,0][i],bul:["patron grows impatient, lost sister","owes the thieves' guild, fear of deep water","exiled from the temple, rival: Captain Vey","curse spreading, wants a quiet farm"][i]})),
+ clocks:[{id:uid(),name:"Room gets flooded",val:6},{id:uid(),name:"Escape the maze",val:4}],init:[],cur:0,round:1,hp:[{id:uid(),name:"Goblin leader",max:21,dmg:7},{id:uid(),name:"Wererat",max:33,dmg:0}],bc:null,scene:null});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.pcs)S=seed();
+const hist=[];let toastT;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mut=(fn,msg)=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift();fn();S.sample=false;save();render();if(msg)toast(msg)};
+const toast=m=>{$("toastMsg").textContent=m;$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),5000)};
+$("undo").onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());save();render()}$("toast").classList.remove("on")};
+const pcById=id=>S.pcs.find(p=>p.id===id);
+
+function dial(v){
+  let p="";const cx=55,cy=55,r=50;
+  for(let i=0;i<12;i++){const a0=(i/12)*2*Math.PI-Math.PI/2,a1=((i+1)/12)*2*Math.PI-Math.PI/2;
+    p+=`<path d="M${cx} ${cy}L${(cx+r*Math.cos(a0)).toFixed(2)} ${(cy+r*Math.sin(a0)).toFixed(2)}A${r} ${r} 0 0 1 ${(cx+r*Math.cos(a1)).toFixed(2)} ${(cy+r*Math.sin(a1)).toFixed(2)}Z" fill="${i<v?(v<=2?"var(--bad)":"var(--ink)"):"var(--line)"}" stroke="var(--soft)" stroke-width="2"/>`}
+  return `<svg viewBox="0 0 110 110" aria-hidden="true">${p}<circle cx="55" cy="55" r="24" fill="var(--card)"/><text x="55" y="64" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${v}</text></svg>`;
+}
+
+function render(){
+  $("sampleNote").hidden=!S.sample;
+  // spotlight
+  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===S.mode));
+  const q=S.mode==="queue";
+  $("newSession").hidden=q;
+  $("spotHint").textContent=q?"Top of the list is due a moment. When a PC gets one, send them to the back.":"Raise a PC by one per character moment. At the start of each session, everyone drops by one. Lowest is due.";
+  const list=q?S.pcs:[...S.pcs].sort((a,b)=>a.spot-b.spot);
+  const mx=Math.max(3,...S.pcs.map(p=>p.spot));
+  $("spotList").innerHTML=list.length?list.map(p=>`<li data-id="${p.id}"><span class="n">${esc(p.name)}</span>${q?`<button data-act="moment">Had a moment</button>`:`<span class="bar" style="max-width:90px"><i style="width:${p.spot/mx*100}%"></i></span><button data-act="dn" aria-label="Lower">−</button><b style="width:1.5em;text-align:center">${p.spot}</b><button data-act="up" aria-label="Raise">+</button>`}<button class="x" data-act="del" aria-label="Remove ${esc(p.name)}">×</button></li>`).join(""):`<li class="tag">Add your party below.</li>`;
+  // clocks
+  $("clkList").innerHTML=S.clocks.map(c=>`<div class="clock${c.val<=0?" done":""}" data-id="${c.id}"><input data-f="name" value="${esc(c.name)}" placeholder="Name this clock" aria-label="Clock name">${dial(c.val)}<div class="row" style="justify-content:center"><button data-act="cdn" aria-label="Tick down">−</button><button data-act="cup" aria-label="Tick up">+</button><button class="x" data-act="cdel" aria-label="Delete clock">×</button></div>${c.val<=0?`<div style="font-weight:700;color:var(--bad);font-size:14px;margin-top:4px">Triggered</div>`:""}</div>`).join("")||`<p class="hint">No clocks running.</p>`;
+  // blessings
+  $("bcBody").innerHTML=BC.map((r,i)=>`<tr class="${S.bc&&S.bc.i===i?"hit":""}"><td class="b">${r[1]}</td><td class="k">${r[0]}</td><td class="g">${r[2]}</td></tr>`).join("");
+  const R=$("bcRes");
+  if(S.bc){const r=BC[S.bc.i];R.className="result on "+S.bc.side;R.innerHTML=`<small>${S.bc.side==="bad"?"Bad news":"Good news"} · ${r[0]} · d18 = ${S.bc.i+1}</small>${S.bc.side==="bad"?r[1]:r[2]}`}else R.className="result";
+  // scene
+  $("sceneCols").innerHTML=SCENE.map(([h,items],ci)=>`<div><h3>${h}</h3><ul>${items.map(([t,e],ii)=>`<li class="${S.scene&&S.scene[ci]===ii?"hit":""}">${t}${e?`<em>${e}</em>`:""}</li>`).join("")}</ul></div>`).join("");
+  // bullets
+  $("bulList").innerHTML=S.pcs.map(p=>`<li data-id="${p.id}"><b>${esc(p.name)}</b><textarea data-f="bul" rows="2" aria-label="Bullets for ${esc(p.name)}" placeholder="enemies, phobias, NPCs they love...">${esc(p.bul)}</textarea></li>`).join("")||`<li class="hint">Add PCs in the spotlight tracker.</li>`;
+  // initiative
+  $("round").textContent=S.init.length?`Round ${S.round}`:"";
+  $("iniList").innerHTML=S.init.map((c,i)=>`<li data-id="${c.id}" class="${i===S.cur?"cur":""}"><input data-f="roll" type="number" inputmode="numeric" value="${esc(c.roll)}" aria-label="Roll for ${esc(c.name)}"><span class="n">${esc(c.name)}</span><button class="x" data-act="idel" aria-label="Remove">×</button></li>`).join("")||`<li class="tag" style="background:none">Add combatants, they sort by roll.</li>`;
+  // hp
+  $("hpList").innerHTML=S.hp.map(h=>{const dead=h.dmg>=h.max;return `<li data-id="${h.id}" class="${dead?"dead":""}"><div class="row" style="justify-content:space-between"><b>${esc(h.name)}</b><button class="x" data-act="hdel" aria-label="Remove">×</button></div><div class="row"><span class="big">${h.dmg} / ${h.max}</span><span class="bar"><i style="width:${Math.min(100,h.dmg/h.max*100)}%"></i></span></div><div class="row" style="margin-top:6px"><button data-act="h1">+1</button><button data-act="h5">+5</button><input data-f="hpin" type="number" inputmode="numeric" placeholder="dmg" aria-label="Damage amount" style="flex:0 0 76px"><button data-act="hdmg">Hit</button><button data-act="hheal">Heal</button>${dead?`<span style="color:var(--bad);font-weight:700">Down</span>`:""}</div></li>`}).join("")||`<li class="hint" style="background:none">No baddies yet.</li>`;
+}
+
+// events
+document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>mut(()=>S.mode=b.dataset.mode));
+const addPC=()=>{const n=$("pcName").value.trim();if(!n)return;mut(()=>S.pcs.push({id:uid(),name:n,spot:0,bul:""}));$("pcName").value="";$("pcName").focus()};
+$("pcAdd").onclick=addPC;$("pcName").onkeydown=e=>{if(e.key==="Enter")addPC()};
+$("newSession").onclick=()=>mut(()=>S.pcs.forEach(p=>p.spot=Math.max(0,p.spot-1)),"New session: everyone dropped by one");
+$("spotList").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest("li").dataset.id,p=pcById(id);
+  if(b.dataset.act==="moment")mut(()=>{S.pcs=S.pcs.filter(x=>x.id!==id);S.pcs.push(p)},`${p.name} to the back`);
+  if(b.dataset.act==="up")mut(()=>p.spot++);
+  if(b.dataset.act==="dn")mut(()=>p.spot=Math.max(0,p.spot-1));
+  if(b.dataset.act==="del")mut(()=>S.pcs=S.pcs.filter(x=>x.id!==id),`Removed ${p.name}`)};
+$("clkAdd").onclick=()=>mut(()=>S.clocks.push({id:uid(),name:"",val:6}));
+$("clkList").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest(".clock").dataset.id,c=S.clocks.find(x=>x.id===id);
+  if(b.dataset.act==="cdn")mut(()=>c.val=Math.max(0,c.val-1));
+  if(b.dataset.act==="cup")mut(()=>c.val=Math.min(12,c.val+1));
+  if(b.dataset.act==="cdel")mut(()=>S.clocks=S.clocks.filter(x=>x.id!==id),"Clock deleted")};
+$("clkList").oninput=e=>{if(e.target.dataset.f!=="name")return;const c=S.clocks.find(x=>x.id===e.target.closest(".clock").dataset.id);c.name=e.target.value;S.sample=false;save()};
+const roll=side=>{mut(()=>S.bc={side,i:Math.floor(Math.random()*18)});$("bcRes").classList.add("flash");setTimeout(()=>$("bcRes").classList.remove("flash"),500)};
+$("rollBad").onclick=()=>roll("bad");$("rollGood").onclick=()=>roll("good");
+$("sceneDraw").onclick=()=>mut(()=>S.scene=SCENE.map(([,it])=>Math.floor(Math.random()*it.length)));
+$("bulList").oninput=e=>{if(e.target.dataset.f!=="bul")return;pcById(e.target.closest("li").dataset.id).bul=e.target.value;S.sample=false;save()};
+const sortInit=()=>{const cur=S.init[S.cur];S.init.sort((a,b)=>(+b.roll||0)-(+a.roll||0));S.cur=Math.max(0,S.init.indexOf(cur))};
+const addIni=()=>{const n=$("iniName").value.trim();if(!n)return;mut(()=>{S.init.push({id:uid(),name:n,roll:$("iniRoll").value||Math.ceil(Math.random()*20)});sortInit()});$("iniName").value="";$("iniRoll").value="";$("iniName").focus()};
+$("iniAdd").onclick=addIni;[$("iniName"),$("iniRoll")].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")addIni()});
+$("iniPCs").onclick=()=>mut(()=>{S.pcs.forEach(p=>{if(!S.init.some(c=>c.name===p.name))S.init.push({id:uid(),name:p.name,roll:""})});sortInit()},"PCs added: type in their rolls");
+$("iniNext").onclick=()=>{if(!S.init.length)return;mut(()=>{S.cur++;if(S.cur>=S.init.length){S.cur=0;S.round++}})};
+$("iniClear").onclick=()=>mut(()=>{S.init=[];S.cur=0;S.round=1},"Initiative cleared");
+$("iniList").onchange=e=>{if(e.target.dataset.f!=="roll")return;const c=S.init.find(x=>x.id===e.target.closest("li").dataset.id);mut(()=>{c.roll=e.target.value;sortInit()})};
+$("iniList").onclick=e=>{const b=e.target.closest("[data-act=idel]");if(!b)return;const id=b.closest("li").dataset.id;mut(()=>{const i=S.init.findIndex(x=>x.id===id);S.init.splice(i,1);if(i<S.cur)S.cur--;if(S.cur>=S.init.length)S.cur=0})};
+const addHP=()=>{const n=$("hpName").value.trim(),m=parseInt($("hpMax").value);if(!n||!(m>0))return;mut(()=>S.hp.push({id:uid(),name:n,max:m,dmg:0}));$("hpName").value="";$("hpMax").value="";$("hpName").focus()};
+$("hpAdd").onclick=addHP;[$("hpName"),$("hpMax")].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")addHP()});
+$("hpList").onclick=e=>{const b=e.target.closest("[data-act]");if(!b)return;const li=b.closest("li"),h=S.hp.find(x=>x.id===li.dataset.id),amt=parseInt(li.querySelector("[data-f=hpin]").value)||0;
+  const a=b.dataset.act;
+  if(a==="h1")mut(()=>h.dmg++);if(a==="h5")mut(()=>h.dmg+=5);
+  if(a==="hdmg"&&amt)mut(()=>h.dmg+=amt);if(a==="hheal"&&amt)mut(()=>h.dmg=Math.max(0,h.dmg-amt));
+  if(a==="hdel")mut(()=>S.hp=S.hp.filter(x=>x.id!==h.id),`Removed ${h.name}`)};
+$("hpList").onkeydown=e=>{if(e.key==="Enter"&&e.target.dataset.f==="hpin")e.target.closest("li").querySelector("[data-act=hdmg]").click()};
+const CK="gmscreen-collapsed";let shut=[];try{shut=JSON.parse(localStorage.getItem(CK))||[]}catch(e){}
+document.querySelectorAll("main section").forEach(sec=>{
+  const h=sec.querySelector("h2"),t=h.firstChild,b=document.createElement("button");
+  b.className="tog";b.textContent=t.textContent.trim();b.setAttribute("aria-controls",sec.id+"-bd");h.replaceChild(b,t);
+  const bd=document.createElement("div");bd.className="bd";bd.id=sec.id+"-bd";
+  while(h.nextSibling)bd.appendChild(h.nextSibling);sec.appendChild(bd);
+  const set=c=>{sec.classList.toggle("shut",c);b.setAttribute("aria-expanded",!c)};
+  set(shut.includes(sec.id));
+  b.onclick=()=>{const c=!sec.classList.contains("shut");set(c);shut=shut.filter(x=>x!==sec.id);if(c)shut.push(sec.id);try{localStorage.setItem(CK,JSON.stringify(shut))}catch(e){}};
+});
+document.querySelector(".jump").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;const sec=document.querySelector(a.getAttribute("href"));if(sec&&sec.classList.contains("shut"))sec.querySelector(".tog").click()});
+render();
+}
+</script>
+</body>
+</html>
