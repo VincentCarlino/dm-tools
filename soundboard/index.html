@@ -4,193 +4,243 @@
 <script src="../gate.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bardic soundboard</title>
-<meta name="claude:search" content="A tabletop RPG soundboard in the spirit of Pocket Bard. Save locations that bring back a song or playlist, room reverb, EQ, ambience and transition sound in one tap, and build playlists that play through on their own with crossfades. Songs you add stay saved in your browser. Ambiences like rain, thunder, wind, campfire and ocean are synthesized in the browser and layer on top, and music effects add room reverb, a through-the-wall muffle, distance and a six-band equalizer. Dark tavern-night look with a glowing lute-rosette visualizer.">
+<meta name="claude:search" content="A tabletop RPG soundboard in the spirit of Pocket Bard. A compact player bar stays on top while tabs hold saved locations, songs and playlists, ambience layers, room effects with EQ, and your library. Locations bring back a song or playlist, reverb, EQ, ambience and transition sound in one tap; playlists play through on their own with crossfades; it can play into a Discord voice channel through a small local bridge. Dark tavern-night look with a glowing lute-rosette visualizer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a DM's soundboard at the table, warm, quick to hit mid-session
-   IDEA: a bard's lute; the stage is the lute's rosette, pulsing with the music
-   PICTURE: large radial visualizer with loop progress ring and bar:beat in its heart
-   COLOUR and TYPE: wine-dark night, verdigris accent, a hue per mood; Alegreya SC + Alegreya Sans
-   LAYOUT: stage and transition controls first, then locations, music, playlists, effects, ambience, mixer and your library */
-:root{color-scheme:dark;--bg:#1b0f16;--panel:#26151f;--line:#43283a;--ink:#f4e8ec;--mut:#bfa3b1;--acc:#5fd3b6}
+   IDEA: a bard's lute; the rosette pulses with the music
+   LAYOUT: a compact player bar pinned on top (now playing, transport, transition, volume, Discord),
+           then tabs so only one set of controls is on screen: Locations, Music, Ambience, Effects, Library
+   COLOUR and TYPE: wine-dark night, verdigris accent, a hue per song; Alegreya SC + Alegreya Sans */
+:root{color-scheme:dark;--bg:#1b0f16;--panel:#26151f;--line:#43283a;--ink:#f4e8ec;--mut:#bfa3b1;--acc:#5fd3b6;--bar:#21121b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Alegreya SC",Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-h2{font-size:28px}
-.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Alegreya SC",Georgia,serif;font-weight:700;line-height:1.1;margin:0}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mut{color:var(--mut)}
-input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+[hidden]{display:none!important}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+select{min-height:40px;border-radius:10px;background:#1b0f16;border:1px solid var(--line);padding:0 10px;font-size:16px}
+.b{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;white-space:nowrap}
+.b:hover{background:#ffffff1a}
+.b:disabled{opacity:.45;cursor:not-allowed}
+.sm{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;font-size:14px}
+.sm:hover{border-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px}
+.row input:not([type=checkbox]):not([type=file]):not([type=range]){flex:1 1 200px;min-height:40px;border-radius:10px;background:#1b0f16;border:1px solid var(--line);padding:0 12px;font-size:16px}
+.note{font-size:14px;margin:8px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
 <style>
-.stage{background:radial-gradient(ellipse at 28% 45%,#3d1b2e 0,#1b0f16 68%);border-bottom:1px solid var(--line)}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
-.top h1{font-size:24px}
-#status{font-size:14px}
-.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,4vw,56px);align-items:center}
-.ros{position:relative;aspect-ratio:1;width:100%;max-width:470px;margin:0 auto}
+/* ---- player bar ---- */
+.top{position:sticky;top:0;z-index:20;background:radial-gradient(ellipse at 10% 50%,#3d1b2e 0,var(--bar) 60%);border-bottom:1px solid var(--line);box-shadow:0 10px 24px -18px #000}
+.tb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:10px 16px 6px;max-width:1240px;margin:0 auto}
+.ros{position:relative;width:92px;aspect-ratio:1}
 .ros canvas{position:absolute;inset:0;width:100%;height:100%}
-.ros .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
-.c b{font:700 clamp(28px,4vw,40px)/1 "Alegreya SC",serif;font-variant-numeric:tabular-nums}
-.c span{font-size:14px;color:var(--mut)}
-.now small{display:block;color:var(--mut);font-size:15px}
-.now h2{font-size:clamp(34px,5vw,52px);margin:4px 0 8px}
-.now p{margin:0;max-width:52ch}
-.tx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-top:20px;background:#ffffff08;border:1px solid var(--line);border-radius:16px;padding:16px}
-.tx label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
-.tx output{color:var(--ink);font-variant-numeric:tabular-nums}
-select{min-height:44px;border-radius:10px;background:#1b0f16;border:1px solid var(--line);padding:0 10px;font-size:16px}
-.tx .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:44px}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.b{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d}
-.b:hover{background:#ffffff1a}
-.dc{margin-top:16px;background:#ffffff08;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.dch{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
-.dch .grow{flex:1}
-.dch[hidden],.row[hidden]{display:none}
-.scs>p,.grid>p{grid-column:1/-1;margin:0}
-#dstat{font-size:15px}
+.ros .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;line-height:1.1}
+.c b{font:700 17px/1 "Alegreya SC",serif;font-variant-numeric:tabular-nums}
+.c span{font-size:11px;color:var(--mut)}
+.now small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now h1{font-size:clamp(20px,3vw,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now p{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tb2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:4px 16px 10px;max-width:1240px;margin:0 auto}
+.tb2 .grow{flex:1 1 0}
+#status{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vol{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);flex:0 1 200px}
+.pop{position:relative}
+.pop>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;cursor:pointer;font-size:15px;white-space:nowrap}
+.pop>summary::-webkit-details-marker{display:none}
+.pop>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px)}
+.pop[open]>summary{border-color:var(--acc)}
+.pop>summary .mut{font-size:14px}
+.popb{position:absolute;top:calc(100% + 8px);left:0;z-index:30;width:min(440px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 20px 50px -16px #000;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.popb label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.popb output{color:var(--ink)}
+.popb .wide{grid-column:1/-1}
 .dbtn{background:#5865f2;border-color:#5865f2;color:#fff;font-weight:700}
 .dbtn:hover{background:#4752c4}
-.dg{margin-top:12px}.dg>strong{font-size:14px;color:var(--mut)}
-.dvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.dv{display:grid;text-align:left;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d}
+#dstat{font-size:14px}
+.dc{max-width:1240px;margin:0 auto;padding:0 16px 12px}
+.dc:not(:has(> :not([hidden]))){display:none}
+.dch{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.dch .grow{flex:1}
+.dg{margin-top:8px}.dg>strong{font-size:14px;color:var(--mut)}
+.dvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.dv{display:grid;text-align:left;min-height:40px;padding:4px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d}
 .dv:hover{border-color:#5865f2}
 .dv small{color:var(--mut);font-size:13px}
 .dv[aria-pressed=true]{background:#5865f2;border-color:#5865f2;color:#fff}.dv[aria-pressed=true] small{color:#e0e3ff}
 .dv:disabled{opacity:.4;cursor:not-allowed}
-#dhelp{font-size:15px;margin-top:10px}#dhelp ol{margin:6px 0;padding-left:22px}#dhelp code{background:#ffffff14;padding:1px 6px;border-radius:6px}
-#dhelp a{color:var(--acc)}
-#dport{width:90px;min-height:36px;border-radius:8px;background:#1b0f16;border:1px solid var(--line);padding:0 8px}
-@media(max-width:760px){.sg{grid-template-columns:1fr}.ros{max-width:340px}}
-@media(max-width:480px){.tx{grid-template-columns:1fr}}
+#dhelp{font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#dhelp ol{margin:6px 0;padding-left:22px}#dhelp code{background:#ffffff14;padding:1px 6px;border-radius:6px}#dhelp a{color:var(--acc)}
+#dport{width:90px;min-height:34px;border-radius:8px;background:#1b0f16;border:1px solid var(--line);padding:0 8px}
+@media(max-width:640px){
+  .tb{grid-template-columns:auto minmax(0,1fr);padding:8px 12px 4px}.ros{width:72px}.c b{font-size:14px}.c span{display:none}
+  .tp{grid-column:1/-1;justify-content:flex-start}.tb2{padding:2px 12px 8px;gap:6px 10px}.vol{flex:1 1 110px}
+  .tp .b,.tb2 .b,.pop>summary{min-height:36px;padding:0 12px;font-size:15px}
+  .pop>summary .mut,#status,.now p{display:none}
+  .tabs{padding:4px 8px 0}.tabs button{padding:0 10px;font-size:15px}
+  main{padding:12px 12px 32px}}
+/* ---- tabs ---- */
+.tabs{display:flex;gap:2px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:10px 16px 0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font:700 17px/1 "Alegreya SC",Georgia,serif}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs .n{font:500 13px "Alegreya Sans",sans-serif;color:var(--mut);margin-left:6px}
+main{max-width:1240px;margin:0 auto;padding:16px 16px 40px}
+.hint{margin:0 0 12px;font-size:15px}
+h2.sub{font-size:20px;margin:22px 0 10px}
 </style>
-<section class="band stage"><div class="wrap">
-  <div class="top"><h1>Bardic soundboard</h1><span class="mut" id="status" role="status">Loading…</span></div>
-  <div class="sg">
-    <div class="ros"><canvas id="viz"></canvas><div class="c"><b id="pos">Idle</b><span id="posl">press a track</span></div></div>
-    <div class="now">
-      <small id="nowtag">Nothing playing</small>
-      <h2 id="nowname">Silence at the table</h2>
-      <p class="mut" id="nowdesc">Pick a location, a song or a playlist. Switching uses the transition you set below.</p>
-      <div class="tx">
-        <label>Transition<select id="style">
+<header class="top">
+  <div class="tb">
+    <div class="ros"><canvas id="viz"></canvas><div class="c"><b id="pos">Idle</b><span id="posl"></span></div></div>
+    <div class="now"><small id="nowtag">Nothing playing</small><h1 id="nowname">Silence at the table</h1><p class="mut" id="nowdesc">Pick a location, a song or a playlist.</p></div>
+    <div class="tp">
+      <button class="b" id="prev" hidden aria-label="Previous song">Previous</button>
+      <button class="b" id="stopm" title="Esc">Stop music</button>
+      <button class="b" id="next" hidden aria-label="Next song">Next</button>
+      <button class="b" id="silence">Silence all</button>
+    </div>
+  </div>
+  <div class="tb2">
+    <details class="pop" id="txpop"><summary>Transition <span class="mut" id="txsum">Crossfade · 3 s</span></summary>
+      <div class="popb">
+        <label>Style<select id="style">
           <option value="cross">Crossfade (equal power)</option>
           <option value="through">Fade out, then fade in</option>
           <option value="cut">Hard cut</option></select></label>
-        <label>Transition sound<select id="fx">
+        <label>Sound<select id="fx">
           <option value="none">None</option>
           <option value="whoosh">Whoosh</option>
           <option value="drum">War drum hit</option>
           <option value="harp">Harp glissando</option>
           <option value="swell">Cymbal swell</option></select></label>
-        <label>Fade length <output id="lenv">3.0 s</output><input type="range" id="len" min="0.5" max="8" step="0.5" value="3"></label>
+        <label class="wide">Fade length <output id="lenv">3.0 s</output><input type="range" id="len" min="0.5" max="8" step="0.5" value="3"></label>
+        <div class="wide"><button class="sm" id="fxnow" type="button">Play the sound now</button></div>
       </div>
-      <div class="btns">
-        <button class="b" id="prev" hidden>Previous song</button>
-        <button class="b" id="next" hidden>Next song</button>
-        <button class="b" id="stopm">Stop music (Esc)</button>
-        <button class="b" id="silence">Silence everything</button>
-        <button class="b" id="fxnow">Play sound now</button>
-      </div>
-      <div class="dc" id="dc">
-        <div class="dch"><button class="b dbtn" id="dconn">Connect to Discord</button><span class="mut grow" id="dstat" role="status"></span></div>
-        <div id="dlist" hidden></div>
-        <div class="dch" id="dctl" hidden style="margin-top:10px"><label class="chk grow"><input type="checkbox" id="dhear">Also play on this computer</label><button class="b" id="dleave">Leave voice</button></div>
-        <div id="dhelp" class="mut" hidden>
-          The soundboard reaches Discord through a small bridge program on this computer, and it isn't running.
-          <ol><li>Open a terminal in the <code>dm-tools/discord-bridge</code> folder.</li><li>Run <code>npm start</code> and leave it open.</li><li>Click Connect to Discord again.</li></ol>
-          First time? Follow the <a href="https://github.com/VincentCarlino/dm-tools/tree/main/discord-bridge#readme" target="_blank" rel="noopener">bridge setup guide</a> (about ten minutes). Use Chrome, Edge or Firefox; Safari blocks this.
-          <div class="dch" style="margin-top:8px"><label>Bridge port <input id="dport" inputmode="numeric" maxlength="5"></label></div>
-        </div>
-      </div>
+    </details>
+    <label class="vol">Volume<input type="range" id="vMaster" min="0" max="1" step="0.01" value="0.9" aria-label="Master volume"></label>
+    <button class="b dbtn" id="dconn">Connect to Discord</button>
+    <span class="mut grow" id="dstat" role="status"></span>
+    <span class="mut" id="status" role="status">Loading…</span>
+  </div>
+  <div class="dc" id="dc">
+    <div id="dlist" hidden></div>
+    <div class="dch" id="dctl" hidden style="margin-top:8px"><label class="chk grow"><input type="checkbox" id="dhear">Also play on this computer</label><button class="b" id="dleave">Leave voice</button></div>
+    <div id="dhelp" class="mut" hidden>
+      The soundboard reaches Discord through a small bridge program on this computer, and it isn't running.
+      <ol><li>Open a terminal in the <code>dm-tools/discord-bridge</code> folder.</li><li>Run <code>npm start</code> and leave it open.</li><li>Click Connect to Discord again.</li></ol>
+      First time? Follow the <a href="https://github.com/VincentCarlino/dm-tools/tree/main/discord-bridge#readme" target="_blank" rel="noopener">bridge setup guide</a> (about ten minutes). Use Chrome, Edge or Firefox; Safari blocks this.
+      <div class="dch" style="margin-top:8px"><label>Bridge port <input id="dport" inputmode="numeric" maxlength="5"></label></div>
     </div>
   </div>
-</div></section>
+</header>
 
+<nav class="tabs" role="tablist" aria-label="Soundboard sections">
+  <button role="tab" id="t-loc" aria-controls="p-loc" data-tab="loc">Locations<span class="n" id="n-loc"></span></button>
+  <button role="tab" id="t-music" aria-controls="p-music" data-tab="music">Music<span class="n" id="n-music"></span></button>
+  <button role="tab" id="t-amb" aria-controls="p-amb" data-tab="amb">Ambience<span class="n" id="n-amb"></span></button>
+  <button role="tab" id="t-fx" aria-controls="p-fx" data-tab="fx">Effects<span class="n" id="n-fx"></span></button>
+  <button role="tab" id="t-lib" aria-controls="p-lib" data-tab="lib">Library<span class="n" id="n-lib"></span></button>
+</nav>
+
+<main>
 <style>
-.hd{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
-.hd p{margin:0;font-size:15px}
-.scs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:14px}
-.sc{text-align:left;border:1px solid var(--line);background:#ffffff08;border-radius:14px;padding:12px 14px;min-height:64px;display:grid;gap:2px}
-.sc:hover{border-color:var(--acc)}
-.sc.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.scs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.scs>p,.grid>p{grid-column:1/-1;margin:0}
 .scw{display:grid;gap:6px}
-.sco{display:flex;flex-wrap:wrap;gap:6px}
-.sco button,.sm{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;font-size:14px}
-.sco button:hover,.sm:hover{border-color:var(--acc)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-.row input[type=text],.row input[type=url],.row input:not([type]){flex:1 1 220px;min-height:44px;border-radius:10px;background:#1b0f16;border:1px solid var(--line);padding:0 12px;font-size:16px}
-.sc strong{font-size:17px}
+.sc{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 14px;min-height:72px;display:grid;gap:2px;align-content:start}
+.sc:hover{border-color:var(--acc)}
+.sc.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel))}
+.sc strong{font-size:18px}
 .sc span{font-size:13.5px;color:var(--mut);line-height:1.35}
+.sco{display:flex;flex-wrap:wrap;gap:6px}
+.sco button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d;font-size:14px}
+.sco button:hover{border-color:var(--acc)}
 </style>
-<section class="band" style="padding-bottom:0"><div class="wrap">
-  <div class="hd"><h2>Locations</h2><p class="mut">One tap brings back the song or playlist, room effects, EQ, ambience and transition sound.</p></div>
+<section role="tabpanel" id="p-loc" aria-labelledby="t-loc">
+  <p class="hint mut">One tap brings back the song or playlist, room effects, EQ, ambience and transition sound.</p>
   <div class="scs" id="presets"></div>
-  <form class="row" id="psave"><input id="pname" maxlength="60" placeholder="Name this setup, e.g. Rainy docks" aria-label="Location name"><button class="b">Save current setup</button><button class="b" type="button" id="pedit" aria-pressed="false">Edit locations</button></form>
-</div></section>
+  <form class="row" id="psave"><input id="pname" maxlength="60" placeholder="Name what's playing now, e.g. Rainy docks" aria-label="Location name"><button class="b">Save as location</button><button class="b" type="button" id="pedit" aria-pressed="false">Edit locations</button></form>
+</section>
 
 <style>
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
-.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:16px;padding:16px 16px 20px;min-height:132px;display:grid;gap:4px;align-content:start;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--h) 20%,var(--panel)),var(--panel) 62%);transition:box-shadow .3s,border-color .3s}
-.card .k{font-size:13.5px;color:var(--mut)}
-.card strong{font:700 22px/1.1 "Alegreya SC",serif;overflow-wrap:anywhere}
-.card .d{font-size:15px;color:var(--mut);line-height:1.4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;min-height:82px;display:grid;gap:2px;align-content:start;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--h) 20%,var(--panel)),var(--panel) 62%);transition:box-shadow .3s,border-color .3s}
+.card .k{font-size:13px;color:var(--mut)}
+.card strong{font:700 18px/1.15 "Alegreya SC",serif;overflow-wrap:anywhere}
+.card .d{font-size:14px;color:var(--mut)}
 .card .pg{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--h)}
-.card.on{border-color:var(--h);box-shadow:0 0 0 1px var(--h) inset,0 14px 34px -14px var(--h)}
+.card.on{border-color:var(--h);box-shadow:0 0 0 1px var(--h) inset,0 10px 28px -14px var(--h)}
 .card.on .k{color:var(--h)}
-.card:disabled{opacity:.45;cursor:progress}
-.note{font-size:14px;margin:10px 0 0}
-</style>
-<section class="band"><div class="wrap">
-  <div class="hd"><h2>Music</h2><p class="mut">Keys 1 to 9 switch tracks.</p></div>
-  <div class="grid" id="tracks"></div>
-  <p class="note mut">Tapping a song plays it on repeat. Add songs in Your library at the bottom of the page.</p>
-</div></section>
-
-<style>
-.pls{display:grid;gap:10px;margin-top:14px}
-.pl{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px}
+.card:disabled{opacity:.45;cursor:not-allowed}
+.pls{display:grid;gap:8px}
+.pl{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:8px 12px}
 .pl.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-.plh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.plh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pln{flex:1 1 160px;display:grid}
-.pln strong{font-size:18px}.pln span{font-size:14px}
+.pln strong{font-size:17px}.pln span{font-size:14px}
 .pl.on .plplay{background:var(--acc);color:#10261f;border-color:transparent;font-weight:700}
-.plt{margin:10px 0 0;padding-left:24px;display:grid;gap:4px}
-.plt li{padding:2px 0}
+.plt{margin:8px 0 0;padding-left:24px;display:grid;gap:2px}
 .plt li>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .plt li.now{color:var(--acc);font-weight:700}
 .ops{display:flex;gap:4px}
-.ops button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:#ffffff0d}
+.ops button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#ffffff0d}
 .ops button:disabled{opacity:.3}
 .pl select{flex:1 1 200px}
 </style>
-<section class="band" style="padding-top:0"><div class="wrap">
-  <div class="hd"><h2>Playlists</h2><p class="mut">Songs play one after another and start over at the end, using your transition between songs.</p></div>
+<section role="tabpanel" id="p-music" aria-labelledby="t-music">
+  <p class="hint mut">Tap a song to play it on repeat. Keys 1 to 9 switch songs, Esc stops.</p>
+  <div class="grid" id="tracks"></div>
+  <h2 class="sub">Playlists</h2>
+  <p class="hint mut">Songs play one after another and start over at the end, crossfading between songs.</p>
   <div class="pls" id="pls"></div>
   <form class="row" id="plnew"><input id="plname" maxlength="60" placeholder="New playlist name" aria-label="New playlist name"><button class="b">Create playlist</button></form>
-</div></section>
+</section>
 
 <style>
-.fxp{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.pre{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#ffffff08}
+.ambs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.amb{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:6px 12px 2px;transition:background .3s,border-color .3s}
+.amb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,var(--panel))}
+.tg{display:grid;gap:0;width:100%;text-align:left;background:none;border:0;padding:4px 0;min-height:48px}
+.tg strong{font-size:17px}
+.tg strong::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:9px;background:var(--line);vertical-align:middle}
+.amb.on .tg strong::after{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.tg span{font-size:13.5px;color:var(--mut);line-height:1.3}
+.tg:disabled{opacity:.45;cursor:progress}
+</style>
+<section role="tabpanel" id="p-amb" aria-labelledby="t-amb">
+  <p class="hint mut">Toggle any number of layers; each fades in and out on its own.</p>
+  <div class="ambs" id="ambs"></div>
+</section>
+
+<style>
+.fxp{display:flex;flex-wrap:wrap;gap:8px}
+.pre{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#ffffff08}
 .pre:hover{border-color:var(--acc)}
 .pre[aria-pressed=true]{background:var(--acc);color:#10261f;border-color:transparent;font-weight:700}
-.fxc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.fxc label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.fxc,.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.fxc label,.lv label{display:grid;gap:2px;font-size:14px;color:var(--mut)}
 .fxc output{color:var(--ink)}
-@media(max-width:860px){.fxc{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.fxc{grid-template-columns:1fr}}
+.eq{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px 24px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.eqc{position:relative;min-height:170px}
+.eqc svg{position:absolute;inset:0;width:100%;height:100%}
+.eqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:center}
+.eqs label{display:grid;font-size:14px;color:var(--mut)}
+.eqs output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:860px){.fxc,.lv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.eq{grid-template-columns:1fr}}
+@media(max-width:420px){.fxc,.lv,.eqs{grid-template-columns:1fr}}
 </style>
-<section class="band" style="padding-top:0"><div class="wrap">
-  <div class="hd"><h2>Music effects</h2><p class="mut">Put the music in the room with the party. Changes glide in while the track plays.</p></div>
+<section role="tabpanel" id="p-fx" aria-labelledby="t-fx">
+  <p class="hint mut">Put the music in the room with the party. Changes glide in while it plays.</p>
   <div class="fxp" id="fxpre"></div>
   <div class="fxc">
     <label>Space<select id="space"></select></label>
@@ -198,88 +248,60 @@ select{min-height:44px;border-radius:10px;background:#1b0f16;border:1px solid va
     <label>Muffle, through a wall <output id="mufv">Off</output><input type="range" id="muf" min="0" max="1" step="0.01" value="0"></label>
     <label>Distance <output id="distv">Close</output><input type="range" id="dist" min="0" max="1" step="0.01" value="0"></label>
   </div>
-  <style>
-  .sub{font:700 22px/1.1 "Alegreya SC",Georgia,serif;margin:26px 0 0}
-  .eq{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 24px;margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-  .eqc{position:relative;min-height:190px}
-  .eqc svg{position:absolute;inset:0;width:100%;height:100%}
-  .eqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 18px;align-content:center}
-  .eqs label{display:grid;font-size:14px;color:var(--mut)}
-  .eqs output{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-  @media(max-width:760px){.eq{grid-template-columns:1fr}}
-  @media(max-width:420px){.eqs{grid-template-columns:1fr}}
-  </style>
-  <h3 class="sub">Equalizer</h3>
+  <h2 class="sub">Equalizer</h2>
   <div class="fxp" id="eqpre"></div>
   <div class="eq"><div class="eqc"><svg id="eqsvg" role="img" aria-label="EQ response curve"></svg></div><div class="eqs" id="eqs"></div></div>
-</div></section>
+  <h2 class="sub">Levels</h2>
+  <div class="lv">
+    <label>Music<input type="range" id="vMusic" min="0" max="1" step="0.01" value="0.8"></label>
+    <label>Ambience<input type="range" id="vAmb" min="0" max="1" step="0.01" value="0.7"></label>
+    <label>Transition sounds<input type="range" id="vFx" min="0" max="1" step="0.01" value="0.8"></label>
+  </div>
+</section>
 
 <style>
-.ambs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
-.amb{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:10px 14px 6px;transition:background .3s,border-color .3s}
-.amb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,var(--panel))}
-.tg{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;padding:6px 0;min-height:56px}
-.tg strong{font-size:18px}
-.tg strong::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:9px;background:var(--line);vertical-align:middle}
-.amb.on .tg strong::after{background:var(--acc);box-shadow:0 0 10px var(--acc)}
-.tg span{font-size:14px;color:var(--mut);line-height:1.35}
-.tg:disabled{opacity:.45;cursor:progress}
-</style>
-<section class="band" style="padding-top:0"><div class="wrap">
-  <div class="hd"><h2>Ambience</h2><p class="mut">Toggle any number of layers; each fades in and out on its own.</p></div>
-  <div class="ambs" id="ambs"></div>
-</div></section>
-
-<style>
-.foot{background:#140b11;border-top:1px solid var(--line)}
-.fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px)}
-.mix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:12px}
-.mix label{display:grid;font-size:14px;color:var(--mut)}
-.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.drop{position:relative;display:grid;place-content:center;text-align:center;gap:2px;min-height:110px;border:1.5px dashed var(--line);border-radius:16px;padding:14px;cursor:pointer}
+.libg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px}
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.drop{position:relative;display:grid;place-content:center;text-align:center;gap:2px;min-height:96px;border:1.5px dashed var(--line);border-radius:14px;padding:12px;cursor:pointer}
 .drop:hover,.drop.over{border-color:var(--acc);background:#5fd3b612}
 .drop:focus-within{outline:2px solid var(--acc)}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .drop strong{font-size:17px}
 .drop span{font-size:14px;color:var(--mut)}
-.lib{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.lib{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.lib li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
 .lib li span{overflow-wrap:anywhere}
 .lib li .ops2{display:flex;gap:6px;flex:none}
-.lib li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
 .lib small{font-size:13px}
 .imp{display:inline-grid;place-items:center;position:relative;overflow:hidden}
 .imp input{position:absolute;inset:0;opacity:0;cursor:pointer}
-@media(max-width:760px){.fg{grid-template-columns:1fr}}
-@media(max-width:420px){.files,.mix{grid-template-columns:1fr}}
+@media(max-width:760px){.libg{grid-template-columns:1fr}}
+@media(max-width:420px){.files{grid-template-columns:1fr}}
 </style>
-<section class="band foot"><div class="wrap fg">
-  <div>
-    <h2>Mixer</h2>
-    <div class="mix">
-      <label>Master<input type="range" id="vMaster" min="0" max="1" step="0.01" value="0.9"></label>
-      <label>Music<input type="range" id="vMusic" min="0" max="1" step="0.01" value="0.8"></label>
-      <label>Ambience<input type="range" id="vAmb" min="0" max="1" step="0.01" value="0.7"></label>
-      <label>Transition sounds<input type="range" id="vFx" min="0" max="1" step="0.01" value="0.8"></label>
+<section role="tabpanel" id="p-lib" aria-labelledby="t-lib">
+  <div class="libg">
+    <div>
+      <div class="files">
+        <label class="drop" id="dropM"><input type="file" id="fileM" accept="audio/*" multiple><strong>Add songs</strong><span>Drop or choose files</span></label>
+        <label class="drop" id="dropA"><input type="file" id="fileA" accept="audio/*" multiple><strong>Add ambience</strong><span>Drop or choose files</span></label>
+      </div>
+      <p class="note mut">Files you add are saved in this browser on this computer and never uploaded. Ambience files loop with the silence at both ends trimmed.</p>
+      <form class="row" id="urlf"><input type="url" id="uurl" placeholder="https://… link to an audio file" aria-label="Audio link" required>
+        <select id="ukind" aria-label="Kind"><option value="music">Song</option><option value="amb">Ambience</option></select>
+        <input id="uname" maxlength="80" placeholder="Name (optional)" aria-label="Name"><button class="b">Add link</button></form>
+      <p class="note mut">Links must allow cross-origin playback (CORS). They're kept in this browser only, never in the public repo.</p>
+      <h2 class="sub">Back up</h2>
+      <div class="row" style="margin-top:0"><button class="b" type="button" id="exp">Export locations and playlists</button><label class="b imp"><input type="file" id="imp" accept="application/json,.json">Import</label></div>
+      <p class="note mut">Songs aren't included in the export; add the same files on the other computer and the setups find them by file name.</p>
+      <p class="note mut" id="credits"></p>
+    </div>
+    <div>
+      <h2 class="sub" style="margin-top:0">In your library</h2>
+      <ul class="lib" id="lib"></ul>
     </div>
   </div>
-  <div>
-    <h2>Your library</h2>
-    <div class="files">
-      <label class="drop" id="dropM"><input type="file" id="fileM" accept="audio/*" multiple><strong>Add songs</strong><span>Drop or choose files</span></label>
-      <label class="drop" id="dropA"><input type="file" id="fileA" accept="audio/*" multiple><strong>Add ambience</strong><span>Drop or choose files</span></label>
-    </div>
-    <p class="note mut">Files you add are saved in this browser on this computer and never uploaded. Ambience files loop with the silence at both ends trimmed.</p>
-    <form class="row" id="urlf"><input type="url" id="uurl" placeholder="https://… link to an audio file" aria-label="Audio link" required>
-      <select id="ukind" aria-label="Kind"><option value="music">Song</option><option value="amb">Ambience</option></select>
-      <input id="uname" maxlength="80" placeholder="Name (optional)" aria-label="Name"><button class="b">Add link</button></form>
-    <p class="note mut">Links must allow cross-origin playback (CORS). They're kept in this browser only, never in the public repo.</p>
-    <ul class="lib" id="lib"></ul>
-    <div class="row"><button class="b" type="button" id="exp">Export locations and playlists</button><label class="b imp"><input type="file" id="imp" accept="application/json,.json">Import</label></div>
-    <p class="note mut">Export to back up your setups or move them to another computer. Songs aren't included; add the same files there and the setups find them by file name.</p>
-    <p class="note mut" id="credits"></p>
-  </div>
-</div></section>
-
+</section>
+</main>
 <script>
 {
 const SR=44100,$=s=>document.querySelector(s),mtof=m=>440*2**((m-69)/12);
@@ -418,7 +440,7 @@ function fxUI(){$('#mix').value=FXS.mix;$('#muf').value=FXS.muf;$('#dist').value
   $('#mixv').textContent=Math.round(FXS.mix*100)+'%';$('#mufv').textContent=FXS.muf<.02?'Off':Math.round(FXS.muf*100)+'%';
   $('#distv').textContent=FXS.dist<.15?'Close':FXS.dist<.5?'Across the room':FXS.dist<.8?'Distant':'Far off';
   document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===preset));nowTag()}
-function nowTag(){const T=cur&&cur.T,fx=FXS.mix>.02||FXS.muf>.02||FXS.dist>.05,p=PRESETS.find(x=>x.id===preset),e=EQP.find(x=>x.id===eqp),flat=Object.values(EQ).every((v,i)=>i?v===0:v<25);
+function nowTag(){tabN();const T=cur&&cur.T,fx=FXS.mix>.02||FXS.muf>.02||FXS.dist>.05,p=PRESETS.find(x=>x.id===preset),e=EQP.find(x=>x.id===eqp),flat=Object.values(EQ).every((v,i)=>i?v===0:v<25);
   $('#nowtag').textContent=T?`Now playing · ${T.tag}${fx?' · '+(p&&p.id!=='dry'?p.name:SPACES[FXS.space].name):''}${flat?'':' · '+(e?e.name:'Custom EQ')}`:'Nothing playing'}
 function fxPreset(id){const p=PRESETS.find(x=>x.id===id);if(!p)return;preset=p.id;Object.assign(FXS,{mix:p.mix,muf:p.muf,dist:p.dist});if(p.space)setSpace(p.space);applyFx(.45);fxUI()}
 
@@ -505,7 +527,7 @@ function playList(pl,o={}){const ids=pl.tracks.filter(id=>TR.some(t=>t.id===id&&
   if(!ids.length){setStatus(`${pl.name} has no songs on this computer yet.`);return}
   if(Q&&Q.id===pl.id&&cur)return;
   let order=pl.shuffle?shuffle(ids):ids,i=0;
-  const here=cur&&order.indexOf(cur.T.id);if(here>=0)i=here;/* keep the song that's already playing */
+  const here=cur?order.indexOf(cur.T.id):-1;if(here>=0)i=here;/* keep the song that's already playing */
   Q={id:pl.id,name:pl.name,order,i,shuffle:!!pl.shuffle,fails:0};
   go(order[i],{queue:true,...o})}
 function stopMusic(){Q=null;if(!cur||!ctx){ui();return}const d=+$('#len').value,t=ctx.currentTime;fade(cur.g.gain,0,t,d);killEl(cur,t+d);cur=null;ui()}
@@ -540,7 +562,7 @@ function snapshot(){return{
 function applyLoc(p){ac();ctx.resume().catch(()=>{});
   const f=p.fx||{};preset=f.preset||'';Object.assign(FXS,{mix:+f.mix||0,muf:+f.muf||0,dist:+f.dist||0});if(SPACES[f.space])setSpace(f.space);applyFx(.45);fxUI();
   const e=p.eq||{};eqp=e.preset||'';for(const b of BANDS)if(e.v&&typeof e.v[b.k]==='number')EQ[b.k]=e.v[b.k];setEq(M.eq,.3,ctx.currentTime);eqUI();
-  if(p.tfx==='none'||FX.some(x=>x.id===p.tfx))$('#fx').value=p.tfx;
+  if(p.tfx==='none'||FX.some(x=>x.id===p.tfx)){$('#fx').value=p.tfx;txSum()}
   const m=p.music;
   if(!m)stopMusic();
   else if(m.type==='playlist'){const pl=ST.playlists.find(x=>x.id===m.id);if(pl)playList(pl);else setStatus(`${p.name}: its playlist was deleted.`)}
@@ -555,7 +577,7 @@ function locSummary(p){const parts=[],m=p.music,nm=(L,id)=>(L.find(x=>x.id===id)
   parts.push(...Object.keys(p.amb||{}).map(k=>nm(AM,k)).filter(Boolean).map(n=>n.toLowerCase()));
   const e=p.eq||{},ep=EQP.find(x=>x.id===e.preset);if(ep&&ep.id!=='flat')parts.push(ep.name.toLowerCase()+' EQ');else if(!ep&&e.v&&!flatEq(e.v))parts.push('custom EQ');
   return parts.join(' + ')}
-function drawPresets(){$('#pedit').hidden=!ST.presets.length;$('#pedit').setAttribute('aria-pressed',editP);$('#pedit').textContent=editP?'Done editing':'Edit locations';
+function drawPresets(){tabN();$('#pedit').hidden=!ST.presets.length;$('#pedit').setAttribute('aria-pressed',editP);$('#pedit').textContent=editP?'Done editing':'Edit locations';
   $('#presets').innerHTML=ST.presets.length?ST.presets.map(p=>`<div class="scw" data-p-id="${esc(p.id)}"><button class="sc${p.id===activeP?' on':''}" data-ps><strong>${esc(p.name)}</strong><span>${esc(locSummary(p))}</span></button>${editP?`<div class="sco"><button data-pact="upd">Update to current</button><button data-pact="ren">Rename</button><button data-pact="up" aria-label="Move earlier">←</button><button data-pact="del">Delete</button></div>`:''}</div>`).join('')
     :'<p class="mut">No locations yet. Set up the music, effects and ambience you want, name it below and save.</p>'}
 $('#psave').addEventListener('submit',e=>{e.preventDefault();const name=$('#pname').value.trim();if(!name){$('#pname').focus();return}
@@ -610,27 +632,47 @@ function syncQ(pl){if(!Q||Q.id!==pl.id)return;const ids=pl.tracks.filter(id=>TR.
   Q.name=pl.name;Q.shuffle=!!pl.shuffle;Q.order=pl.shuffle?shuffle(ids):ids;Q.i=cur?Math.max(0,Q.order.indexOf(cur.T.id)):0;if(cur){cur.el.loop=loops();if(Q.order.indexOf(cur.T.id)<0)Q.i=-1}}
 
 /* ---------- UI ---------- */
-function drawTracks(){$('#tracks').innerHTML=TR.length?TR.map((t,i)=>`<button class="card${cur&&cur.T===t?' on':''}" data-t="${esc(t.id)}" style="--h:${esc(t.h)}"${t.err?' disabled':''}><span class="k">${esc(t.tag)}${i<9?` · key ${i+1}`:''}</span><strong>${esc(t.name)}</strong><span class="d">${esc(t.err?'Could not load':t.desc||'…')}</span><i class="pg"></i></button>`).join('')
-  :'<p class="mut">No songs yet. Add some in Your library at the bottom of the page.</p>'}
-function drawAmbs(){$('#ambs').innerHTML=AM.map(a=>`<div class="amb${AS[a.id]&&AS[a.id].on?' on':''}" data-a="${a.id}"><button class="tg" aria-pressed="${!!(AS[a.id]&&AS[a.id].on)}"${a.buf||a.bufs?'':' disabled'}><strong>${esc(a.name)}</strong><span>${esc(a.desc)}</span></button><input type="range" min="0" max="1" step="0.01" value="${a.vol}" aria-label="${esc(a.name)} volume"></div>`).join('')}
-function syncAmb(a){const el=document.querySelector(`.amb[data-a="${a.id}"]`);if(!el)return;const on=!!(AS[a.id]&&AS[a.id].on);el.classList.toggle('on',on);el.querySelector('.tg').setAttribute('aria-pressed',on)}
+function drawTracks(){tabN();$('#tracks').innerHTML=TR.length?TR.map((t,i)=>`<button class="card${cur&&cur.T===t?' on':''}" data-t="${esc(t.id)}" style="--h:${esc(t.h)}"${t.err?' disabled':''}><span class="k">${esc(t.tag)}${i<9?` · key ${i+1}`:''}</span><strong>${esc(t.name)}</strong><span class="d">${esc(t.err?'Could not load':t.desc||'…')}</span><i class="pg"></i></button>`).join('')
+  :'<p class="mut">No songs yet. <button class="sm" data-goto="lib">Add songs in Library</button></p>'}
+function drawAmbs(){tabN();$('#ambs').innerHTML=AM.map(a=>`<div class="amb${AS[a.id]&&AS[a.id].on?' on':''}" data-a="${a.id}"><button class="tg" aria-pressed="${!!(AS[a.id]&&AS[a.id].on)}"${a.buf||a.bufs?'':' disabled'}><strong>${esc(a.name)}</strong><span>${esc(a.desc)}</span></button><input type="range" min="0" max="1" step="0.01" value="${a.vol}" aria-label="${esc(a.name)} volume"></div>`).join('')}
+function syncAmb(a){tabN();const el=document.querySelector(`.amb[data-a="${a.id}"]`);if(!el)return;const on=!!(AS[a.id]&&AS[a.id].on);el.classList.toggle('on',on);el.querySelector('.tg').setAttribute('aria-pressed',on)}
 function ui(){drawTracks();drawPls();const T=cur&&cur.T;
   nowTag();$('#nowname').textContent=T?T.name:'Silence at the table';
-  $('#nowdesc').textContent=!T?'Pick a location, a song or a playlist. Switching uses the transition you set below.':Q?`Playlist: ${Q.name} · song ${Q.i+1} of ${Q.order.length}${Q.shuffle?' · shuffle':''}`:'On repeat'+(T.credit?' · '+T.credit:'');
+  $('#nowdesc').textContent=!T?'Pick a location, a song or a playlist.':Q?`Playlist: ${Q.name} · song ${Q.i+1} of ${Q.order.length}${Q.shuffle?' · shuffle':''}`:'On repeat'+(T.credit?' · '+T.credit:'');
   $('#prev').hidden=$('#next').hidden=!(Q&&Q.order.length>1)}
 for(const a of AM)a.vol=a.vol??.7;
 drawTracks();drawAmbs();
 $('#tracks').addEventListener('click',e=>{const b=e.target.closest('.card');if(b&&!b.disabled)go(b.dataset.t)});
 $('#ambs').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const a=AM.find(x=>x.id===b.closest('.amb').dataset.a);ambSet(a,!(AS[a.id]&&AS[a.id].on))});
 $('#ambs').addEventListener('input',e=>{const el=e.target.closest('.amb');if(el)ambVol(AM.find(x=>x.id===el.dataset.a),+e.target.value)});
-$('#len').addEventListener('input',e=>$('#lenv').textContent=(+e.target.value).toFixed(1)+' s');
+$('#len').addEventListener('input',e=>{$('#lenv').textContent=(+e.target.value).toFixed(1)+' s';txSum()});
+$('#style').addEventListener('change',txSum);$('#fx').addEventListener('change',txSum);
+function txSum(){const st=$('#style').value,f=$('#fx').selectedOptions[0];
+  $('#txsum').textContent=({cross:'Crossfade',through:'Fade through',cut:'Hard cut'}[st]||'')+(st==='cut'?'':` · ${+$('#len').value} s`)+($('#fx').value!=='none'&&f?' · '+f.textContent.toLowerCase():'')}
+document.addEventListener('click',e=>{const pop=$('#txpop');if(pop.open&&!pop.contains(e.target))pop.open=false;
+  const g=e.target.closest('[data-goto]');if(g)showTab(g.dataset.goto,true)});
+
+/* ---------- tabs: only one section on screen at a time ---------- */
+const TABS=['loc','music','amb','fx','lib'];
+function showTab(k,focus){if(!TABS.includes(k))k='loc';
+  for(const t of TABS){const on=t===k,b=$('#t-'+t);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('#p-'+t).hidden=!on}
+  try{localStorage.setItem('dmtools.soundboard.tab',k)}catch(e){}if(focus)$('#t-'+k).focus()}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
+$('.tabs').addEventListener('keydown',e=>{const i=TABS.indexOf(e.target.dataset&&e.target.dataset.tab);if(i<0)return;
+  const j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?TABS.length-1:null;if(j==null)return;e.preventDefault();showTab(TABS[(j+TABS.length)%TABS.length],true)});
+/* small counts in the tab labels; called from the draw functions (and safe before everything exists) */
+function tabN(){try{const set=(k,t)=>{const el=document.getElementById('n-'+k);if(el)el.textContent=t};
+  set('loc',ST.presets.length||'');set('music',TR.length||'');
+  const on=AM.filter(a=>AS[a.id]&&AS[a.id].on).length;set('amb',on?on+' on':'');
+  const eqFlat=Object.entries(EQ).every(([k,x])=>k==='lc'?x<25:x===0);set('fx',FXS.mix>.02||FXS.muf>.02||FXS.dist>.05||!eqFlat?'on':'')}catch(e){}}
+showTab((()=>{try{return localStorage.getItem('dmtools.soundboard.tab')}catch(e){return null}})());txSum();
 $('#stopm').addEventListener('click',stopMusic);
 $('#next').addEventListener('click',()=>next(1));$('#prev').addEventListener('click',()=>next(-1));
 $('#silence').addEventListener('click',()=>{stopMusic();AM.forEach(a=>ambSet(a,false))});
 $('#fxnow').addEventListener('click',()=>{ac();ctx.resume().catch(()=>{});const f=curFx();if(f)playFx(f,ctx.currentTime+.02);else setStatus('Pick a transition sound first.')});
 for(const[id,k]of[['vMaster','master'],['vMusic','music'],['vAmb','amb'],['vFx','sfx']])$('#'+id).addEventListener('input',e=>{if(ctx)M[k].gain.setTargetAtTime(+e.target.value,ctx.currentTime,.05)});
 addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(/^[1-9]$/.test(e.key)){const t=TR[+e.key-1];if(t&&!t.err)go(t.id)}else if(e.key==='Escape')stopMusic()});
+  if(/^[1-9]$/.test(e.key)){const t=TR[+e.key-1];if(t&&!t.err)go(t.id)}else if(e.key==='Escape'){if($('#txpop').open)$('#txpop').open=false;else stopMusic()}});
 
 /* ---------- your library: files saved in this browser (IndexedDB) and links ---------- */
 function trim(b){let a=0,z=b.length-1;const hit=i=>{for(let c=0;c<b.numberOfChannels;c++)if(Math.abs(b.getChannelData(c)[i])>.003)return true;return false};

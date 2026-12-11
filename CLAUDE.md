@@ -41,6 +41,8 @@ Put it in its own folder as `index.html` with relative asset paths, add `<script
 
 ## The soundboard (soundboard/)
 
+Layout: a compact player bar is pinned to the top (visualizer, now playing, transport, a Transition popover, master volume, Discord), and everything else sits in tabs so only one section is on screen: Locations, Music (songs and playlists), Ambience, Effects (room, EQ and levels) and Library. The open tab is remembered in localStorage (`dmtools.soundboard.tab`). Element ids are what the script relies on; keep them when moving markup between tabs.
+
 There are no built-in songs. Songs reach the soundboard three ways, and all three play the same:
 
 - **Saved in the browser (the normal way).** "Your library" at the bottom of the page takes dropped or chosen files and stores them in IndexedDB (`dmtools-soundboard`, store `files`). They stay on that computer and are never uploaded. Use this for anything that isn't licensed for redistribution.
