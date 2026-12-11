@@ -38,27 +38,42 @@ This only keeps players from casually opening the DM tools. The repository is pu
 
 Put it in its own folder as `index.html` with relative asset paths, add `<script src="../gate.js"></script>` right after `<meta charset>`, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
 
-## Adding audio to the soundboard
+## The soundboard (soundboard/)
 
-When the owner attaches audio files and asks to add them, for each file:
+There are no built-in songs. Songs reach the soundboard three ways, and all three play the same:
+
+- **Saved in the browser (the normal way).** "Your library" at the bottom of the page takes dropped or chosen files and stores them in IndexedDB (`dmtools-soundboard`, store `files`). They stay on that computer and are never uploaded. Use this for anything that isn't licensed for redistribution.
+- **Links.** An https URL (or `http://localhost`) to an audio file, kept in localStorage. The host must send CORS headers, because Web Audio can't process cross-origin audio without them.
+- **The repo's `audio/manifest.json`.** Only for audio the owner may redistribute, since the repo is public (see Licensing). Use `scripts/add-audio.mjs` as below.
+
+Songs stream through `<audio>` elements into the Web Audio graph (EQ, reverb, muffle), because decoding minutes-long songs into buffers uses hundreds of MB. A single song loops. Ambiences are still decoded buffers that loop seamlessly, and the built-in ambiences and transition sounds are synthesized in the browser.
+
+**Playlists** play songs in order (or shuffled) and start over at the end. The next song starts early enough that a crossfade finishes as the current song ends.
+
+**Locations** save the current song or playlist, effects preset and values, EQ, active ambiences with their volumes, and the transition sound, and bring all of it back in one tap.
+
+Locations, playlists, links and renamed song names live in localStorage under `dmtools.soundboard.v2`. Export and Import move them between computers as JSON. Saved files get ids made from the file name and size (`f-<slug>-<bytes>`), so re-adding the same files on another computer reconnects the imported setups.
+
+## Adding audio to the repo library
+
+Only for audio the owner has the right to redistribute (see Licensing). When the owner attaches such files and asks to add them to the repo, for each file:
 
 1. Decide whether it is `music` or `ambience` (ask only if it's genuinely unclear).
 2. Run the script from the repo root, filling in what you know:
    ```
-   node scripts/add-audio.mjs music "/path/to/file.mp3" --name "Five Armies" --tag Combat --color "#ff6a55" --desc "One short line" --bpm 120 --credit "Kevin MacLeod (incompetech.com), CC BY 4.0"
+   node scripts/add-audio.mjs music "/path/to/file.mp3" --name "Five Armies" --tag Combat --color "#ff6a55" --desc "One short line" --credit "Kevin MacLeod (incompetech.com), CC BY 4.0"
    node scripts/add-audio.mjs ambience "/path/to/rain.mp3" --name "Heavy rain" --volume 0.6
    ```
 3. Commit (`Add <name> to soundboard`) and push to `main`.
 
+If the license is unclear, don't commit it: tell the owner to add it in the soundboard's "Your library" instead.
+
 Manifest fields:
 
-- Music: `id`, `name`, `file`, plus optional `tag` (e.g. Exploration, Tavern, Combat, Dungeon), `desc`, `color`, `bpm` and `beats` (beats per bar, default 4), `loop` ([start, end] in seconds), `credit`.
-- Ambience: `id`, `name`, `file`, plus optional `desc`, `volume` (0 to 1, default 0.7), `loop`, `credit`.
-- `bpm` turns on "land on the next bar line" for that track. Bars are counted from the loop start, so it only lines up if the file starts on a downbeat.
-- Without `loop`, silence at both ends is trimmed automatically before looping.
+- Music: `id`, `name`, `file`, plus optional `tag`, `desc`, `color`, `credit`.
+- Ambience: `id`, `name`, `file`, plus optional `desc`, `volume` (0 to 1, default 0.7), `loop` ([start, end] in seconds), `credit`. Without `loop`, silence at both ends is trimmed before looping.
 - `credit` is shown in the soundboard footer. Add it for anything licensed CC BY.
-- Top-level `scenes` (optional): `{ "name": "Dragon's lair", "track": "<music id>", "amb": { "<ambience id>": 0.6 }, "eq": "<eq preset id>", "room": "<room preset id>", "fx": "<transition sound id>" }`. Built-in ids: tracks `road`, `tavern`, `combat`, `crypt`; ambiences `rain`, `thunder`, `wind`, `fire`, `night`, `stream`, `ocean`, `cave`; EQ presets `flat`, `shop`, `gramo`, `warm`, `bright`, `boom`; rooms `dry`, `same`, `next`, `hall`, `cave`, `shop`, `corr`, `far`; transition sounds `whoosh`, `drum`, `harp`, `swell`.
-- `"placeholders": false` hides the synthesized placeholder tracks, ambiences and built-in scenes once the library has real files.
+- `"placeholders": false` hides the synthesized ambiences.
 
 Prefer MP3 for the widest browser support. Keep files under 100 MB each (GitHub's per-file limit).
 
