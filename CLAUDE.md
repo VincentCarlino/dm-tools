@@ -11,9 +11,10 @@ soundboard/              Bardic soundboard
   audio/ambience/        ambience loop files
 gachapon/index.html      Gachapon Counter (Lever Edition)
 gm-screen/index.html     Storyteller GM screen
+mind-meld/index.html     Mind Meld player picker (own route for players; not in the workspace, no password gate)
 scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
-gate.js                  password gate included by every page
-.github/workflows/       deploy workflow (writes auth.js from the SITE_PASSWORD secret)
+gate.js                  PIN gate included by every page (except mind-meld/)
+.github/workflows/       deploy workflow (publishes to GitHub Pages)
 .nojekyll                keeps GitHub Pages from running Jekyll
 ```
 
@@ -25,17 +26,17 @@ The landing page starts blank with a dotted "+" button. Each tool opens once (no
 
 Panels are reordered with the CSS `order` property, never by moving DOM nodes: moving an iframe in the DOM reloads it, which would stop the soundboard's music. Keep it that way.
 
-## Password gate
+## PIN gate
 
-Every page loads `auth.js` then `gate.js` at the top of `<head>` (`../auth.js` and `../gate.js` from a tool folder). `auth.js` is never committed (it's in `.gitignore`): the deploy workflow writes it from the `SITE_PASSWORD` repository secret as a SHA-256 hash of `dm-tools:` + password, and the deploy fails if the secret is missing. A correct entry is remembered in localStorage (`dmtools.auth`) and shared by every page, so the workspace and its tool panels unlock together. Changing the secret and redeploying locks everyone out until they enter the new password.
+Every page except `mind-meld/` loads `gate.js` at the top of `<head>` (`../gate.js` from a tool folder). The screen stays completely blank; typing digits shows one pip per digit, a correct PIN reloads the page unlocked, and a wrong one shakes and clears. The PIN is hard coded in `gate.js` (`var PIN`), under a comment that shames whoever went looking for it. Keep that comment. A correct entry is remembered in localStorage (`dmtools.auth`, holding the PIN) and shared by every page, so the workspace and its tool panels unlock together. Changing the PIN locks everyone out until they enter the new one.
 
-On localhost with no `auth.js`, the gate is off for testing. On any other host with no `auth.js`, the site shows a locked notice instead of opening.
+On localhost the gate is off for testing (serve on another loopback address such as 127.0.0.2 to see it).
 
-This only hides the site from casual visitors. The repository is public, so the pages and audio are readable on GitHub and the hash can be guessed offline. Never write the password itself into the repo.
+This only keeps players from casually opening the DM tools. The repository is public, so anyone who reads `gate.js` has the PIN.
 
 ## Adding a new tool
 
-Put it in its own folder as `index.html` with relative asset paths, add the two gate script tags right after `<meta charset>`, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
+Put it in its own folder as `index.html` with relative asset paths, add `<script src="../gate.js"></script>` right after `<meta charset>`, then add an entry to the `TOOLS` array in the root `index.html` (`id`, `name`, `src`, accent colour `h`, default width `w` and height `ht`, one-line `desc`). Each tool page must also work on its own, since the "open in its own tab" button links straight to it.
 
 ## Adding audio to the soundboard
 
@@ -60,6 +61,12 @@ Manifest fields:
 - `"placeholders": false` hides the synthesized placeholder tracks, ambiences and built-in scenes once the library has real files.
 
 Prefer MP3 for the widest browser support. Keep files under 100 MB each (GitHub's per-file limit).
+
+## Mind Meld (mind-meld/)
+
+A player-facing page for the Halberd of Mind Melding: the DM rolls, a ring of eight gems spins and lights three, the wielder and bonded ally each lock in one gem, and the DM presents the result. It lives at its own route and is deliberately left out of the workspace `TOOLS` list and the password gate, because players open it from an invite link.
+
+Sync is peer to peer with PeerJS (WebRTC, using the free public PeerJS signalling server). The DM's page is the host: it opens a room `dmtools-meld-<CODE>` and keeps all state, including each player's pick, which it only sends out when the DM presents. Players connect with `mind-meld/?join=<CODE>`. The host remembers its room code and game in localStorage (`dmtools.meld.code`, `dmtools.meld.host`), so a refresh reopens the same room; players reconnect on their own. The DM's tab must stay open during play.
 
 ## Licensing
 
