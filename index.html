@@ -62,7 +62,8 @@ body.busy.rsz{cursor:nwse-resize}
 const TOOLS=[
   {id:'soundboard',name:'Bardic soundboard',src:'soundboard/',h:'#5fd3b6',w:720,ht:820,desc:'Looping music with smooth transitions, layered ambiences, scenes, room reverb and EQ.'},
   {id:'gachapon',name:'Gachapon Counter',src:'gachapon/',h:'#ffb36b',w:560,ht:720,desc:'Pull the lever on a capsule machine full of magic items.'},
-  {id:'gm-screen',name:'Storyteller GM screen',src:'gm-screen/',h:'#a493ff',w:520,ht:780,desc:'Spotlight tracker, clocks, blessings and curses, scene shifts, initiative and HP.'}];
+  {id:'gm-screen',name:'Storyteller GM screen',src:'gm-screen/',h:'#a493ff',w:520,ht:780,desc:'Spotlight tracker, clocks, blessings and curses, scene shifts, initiative and HP.'},
+  {id:'mind-meld',name:'Mind Meld',src:'mind-meld/?dm',h:'#b9a6ff',w:900,ht:760,desc:'Roll the halberd\'s gem ring, send each bonded player their link, and present their choices.'}];
 const KEY='dmtools.layout.v1',$=s=>document.querySelector(s),ws=$('#ws'),add=$('#add'),pick=$('#pick'),els={};
 let L=[];
 try{L=(JSON.parse(localStorage.getItem(KEY))||[]).filter(s=>TOOLS.some(t=>t.id===s.id))}catch(e){L=[]}

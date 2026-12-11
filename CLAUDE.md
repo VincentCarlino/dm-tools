@@ -11,9 +11,9 @@ soundboard/              Bardic soundboard
   audio/ambience/        ambience loop files
 gachapon/index.html      Gachapon Counter (Lever Edition)
 gm-screen/index.html     Storyteller GM screen
-mind-meld/index.html     Mind Meld player picker (own route for players; not in the workspace, no password gate)
+mind-meld/index.html     Mind Meld gem picker (DM controls at ?dm via the workspace; players see only the gem ring)
 scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
-gate.js                  PIN gate included by every page (except mind-meld/)
+gate.js                  PIN gate included by every page (mind-meld/ only in its ?dm view)
 .github/workflows/       deploy workflow (publishes to GitHub Pages)
 .nojekyll                keeps GitHub Pages from running Jekyll
 ```
@@ -28,7 +28,7 @@ Panels are reordered with the CSS `order` property, never by moving DOM nodes: m
 
 ## PIN gate
 
-Every page except `mind-meld/` loads `gate.js` at the top of `<head>` (`../gate.js` from a tool folder). The screen stays completely blank; typing digits shows one pip per digit, a correct PIN reloads the page unlocked, and a wrong one shakes and clears. The PIN is hard coded in `gate.js` (`var PIN`), under a comment that shames whoever went looking for it. Keep that comment. A correct entry is remembered in localStorage (`dmtools.auth`, holding the PIN) and shared by every page, so the workspace and its tool panels unlock together. Changing the PIN locks everyone out until they enter the new one.
+Every page loads `gate.js` at the top of `<head>` (`../gate.js` from a tool folder). The exception is `mind-meld/`, which players open: it loads the gate only for its `?dm` view. The screen stays completely blank; typing digits shows one pip per digit, a correct PIN reloads the page unlocked, and a wrong one shakes and clears. The PIN is hard coded in `gate.js` (`var PIN`), under a comment that shames whoever went looking for it. Keep that comment. A correct entry is remembered in localStorage (`dmtools.auth`, holding the PIN) and shared by every page, so the workspace and its tool panels unlock together. Changing the PIN locks everyone out until they enter the new one.
 
 On localhost the gate is off for testing (serve on another loopback address such as 127.0.0.2 to see it).
 
@@ -64,9 +64,14 @@ Prefer MP3 for the widest browser support. Keep files under 100 MB each (GitHub'
 
 ## Mind Meld (mind-meld/)
 
-A player-facing page for the Halberd of Mind Melding: the DM rolls, a ring of eight gems spins and lights three, the wielder and bonded ally each lock in one gem, and the DM presents the result. It lives at its own route and is deliberately left out of the workspace `TOOLS` list and the password gate, because players open it from an invite link.
+A gem picker for the Halberd of Mind Melding: the DM rolls, a ring of eight gems spins and lights three, the wielder and bonded ally each lock in one gem, and the DM presents the result.
 
-Sync is peer to peer with PeerJS (WebRTC, using the free public PeerJS signalling server). The DM's page is the host: it opens a room `dmtools-meld-<CODE>` and keeps all state, including each player's pick, which it only sends out when the DM presents. Players connect with `mind-meld/?join=<CODE>`. The host remembers its room code and game in localStorage (`dmtools.meld.code`, `dmtools.meld.host`), so a refresh reopens the same room; players reconnect on their own. The DM's tab must stay open during play.
+- `mind-meld/?dm` is the DM view: the ring plus controls (Roll, Present, seat status, result text, player links). The workspace's `TOOLS` entry opens this URL, and only this view loads the PIN gate.
+- `mind-meld/?r=<CODE>&s=1` (wielder) and `&s=2` (bonded ally) are the player links. Players see only the ring: no title or text. They tap a lit gem, then tap the padlock that appears in the centre to lock in; two pips in the centre fill as each seat locks in. A mismatch shakes the ring; a match makes that gem flare.
+- `mind-meld/?r=<CODE>` is a watch-only ring, and the bare page is an idle ring.
+- Keep the player view free of words. Text belongs in the DM panel.
+
+Sync is peer to peer with PeerJS (WebRTC, using the free public PeerJS signalling server). The DM's page is the host: it opens a room `dmtools-meld-<CODE>` and keeps all state, including each pick, which it only sends out when the DM presents. A newer connection to a seat takes it over. The host remembers its room code and game in localStorage (`dmtools.meld.code`, `dmtools.meld.host2`), so a refresh reopens the same room and player links keep working; players reconnect on their own. The DM's page must stay open during play, in one tab only.
 
 ## Licensing
 
