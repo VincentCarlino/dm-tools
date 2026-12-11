@@ -47,6 +47,8 @@ body:not(.dm) .side{display:none}
 .badge circle{fill:#f4f1ea}.badge text{font:700 16px "Alegreya Sans",sans-serif;fill:#111}
 #hubc{fill:#1a1d24;stroke:#3a3f4b;stroke-width:2;transition:fill .25s,stroke .25s}
 #hub{outline:none}
+#hubc.off{stroke:#3a3f4b;stroke-dasharray:4 10;animation:seek 2.4s linear infinite}#hubc.on{stroke:#cfd8e3}
+@keyframes seek{to{stroke-dashoffset:-56}}
 #hub.ready{cursor:pointer}#hub.ready #hubc{fill:#2a2346;stroke:var(--acc);animation:breathe 1.4s ease-in-out infinite alternate}
 @keyframes breathe{from{stroke-width:2}to{stroke-width:6}}
 #lock{fill:none;stroke:#cfd8e3;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .25s}
@@ -166,6 +168,7 @@ function render(){
  }
  const st=$('#stage');st.classList.toggle('melded',match!=null);if(match!=null)st.style.setProperty('--c',COLORS[match].h);
  const ready=picking&&sel!=null&&lit.includes(sel)&&!animating;
+ const hc=$('#hubc');hc.classList.toggle('off',!isDM&&!!ROOM&&!online);hc.classList.toggle('on',!isDM&&!!ROOM&&online&&!ready);
  hub.classList.toggle('ready',ready);hub.classList.toggle('done',!!SEAT&&!!mine.locked&&v.phase==='picking');
  hub.setAttribute('tabindex',ready?'0':'-1');
  lockPath.setAttribute('d',mine.locked?LOCK_SHUT:LOCK_OPEN);
@@ -267,8 +270,9 @@ function hstart(code){
  peer.on('error',e=>{
   if(H.peer!==peer)return;
   if(e.type==='unavailable-id'){
-   if(++H.tries<6){H.status='reclaiming the room…';render();setTimeout(()=>{if(H.peer===peer)hstart(code)},3000)}
-   else{H.status='room busy';err('This room is open in another tab or window. Close it there, or press New room (players will need new links).');render()}
+   H.tries++;H.status='waiting for the room…';
+   if(H.tries>=2)err('Mind Meld is already open in another tab or window (maybe an older copy). Close it there and this page takes over the room automatically. Player links won\'t work until then.');
+   render();setTimeout(()=>{if(H.peer===peer)hstart(code)},3000)
   }else if(e.type==='browser-incompatible')err('This browser does not support the connection Mind Meld needs.');
   else if(e.type!=='peer-unavailable'){H.status='connection problem';render()}
  });
