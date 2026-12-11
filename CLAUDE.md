@@ -1,6 +1,6 @@
 # DM tools
 
-A static site of tabletop tools, hosted on GitHub Pages. Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes it, usually within a couple of minutes. There is no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs.
+A static site of tabletop tools, hosted on GitHub Pages. Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes it, usually within a couple of minutes. The site has no build step and no package.json: each tool is a self-contained page that loads only fonts or libraries from public CDNs. The one exception is `discord-bridge/`, a Node program the DM runs on their own computer; it is not part of the site.
 
 ```
 index.html               workspace: tools open side by side as resizable, reorderable panels (iframes)
@@ -13,6 +13,7 @@ gachapon/index.html      Gachapon Counter (Lever Edition)
 gm-screen/index.html     Storyteller GM screen
 mind-meld/index.html     Mind Meld gem picker (DM controls at ?dm via the workspace; players see only the gem ring)
 scripts/add-audio.mjs    adds a file to soundboard/audio/ and to the manifest
+discord-bridge/          Node program on the DM's computer that plays the soundboard into a Discord voice channel
 gate.js                  PIN gate included by every page (mind-meld/ only in its ?dm view)
 .github/workflows/       deploy workflow (publishes to GitHub Pages)
 .nojekyll                keeps GitHub Pages from running Jekyll
@@ -53,6 +54,18 @@ Songs stream through `<audio>` elements into the Web Audio graph (EQ, reverb, mu
 **Locations** save the current song or playlist, effects preset and values, EQ, active ambiences with their volumes, and the transition sound, and bring all of it back in one tap.
 
 Locations, playlists, links and renamed song names live in localStorage under `dmtools.soundboard.v2`. Export and Import move them between computers as JSON. Saved files get ids made from the file name and size (`f-<slug>-<bytes>`), so re-adding the same files on another computer reconnects the imported setups.
+
+## Discord bridge (discord-bridge/)
+
+The soundboard's **Connect to Discord** button talks to `discord-bridge/bridge.mjs`, which runs on the DM's computer (`npm start`; setup in `discord-bridge/README.md`). A static page can't join Discord voice and must never hold a bot token, so the bridge does both.
+
+- The bridge logs in as the DM's own bot (token in `discord-bridge/.env`, gitignored; never commit it) with only the `Guilds` and `GuildVoiceStates` intents, and serves a WebSocket on `127.0.0.1:6789` (`PORT` in `.env`). It accepts only `https://vincentcarlino.github.io` and localhost origins (`ALLOWED_ORIGINS` adds more).
+- Messages from the page: `list`, `join {guildId, channelId}`, `leave`, `claim` (resume streaming after a page reload). From the bridge: `status {bot, connected, invite, dry}`, `channels {guilds}`, `joining`, `changed`, `error {message}`.
+- Audio: an AudioWorklet in the soundboard taps the mix after the compressor and sends 48 kHz 16-bit stereo PCM (binary frames, 40 ms each; the AudioContext is created at 48 kHz, with a linear resampler as fallback). The bridge keeps a small jitter buffer (at most about 400 ms), feeds Discord one 20 ms frame at a time, and fills gaps with silence. `@discordjs/voice` does the Opus encoding (opusscript) and encryption, including Discord's DAVE end-to-end encryption.
+- While connected, the soundboard mutes its own speakers (`M.local`) unless **Also play on this computer** is ticked, so a DM in the channel doesn't hear it twice.
+- The workspace iframe allows `local-network-access`, which Chrome needs before a page may reach a program on the same computer.
+- `npm run dry-run` needs no Discord: it offers a fake channel and records what arrives to `dry-run.wav`. Use it to test the soundboard side. `npm run check` reports the voice libraries found.
+- Needs Node 22.12 or newer (required by `@discordjs/voice` 0.19).
 
 ## Adding audio to the repo library
 

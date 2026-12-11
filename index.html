@@ -77,7 +77,7 @@ function mount(s){const t=tool(s.id),p=document.createElement('section');p.class
     <button data-act="next" aria-label="Move ${t.name} later" title="Move later">›</button>
     <a href="${t.src}" target="_blank" rel="noopener" aria-label="Open ${t.name} in its own tab" title="Open in its own tab">↗</a>
     <button data-act="close" aria-label="Close ${t.name}" title="Close">×</button></header>
-    <iframe src="${t.src}" title="${t.name}" allow="autoplay; fullscreen; clipboard-write"></iframe><div class="rz" title="Drag to resize"></div>`;
+    <iframe src="${t.src}" title="${t.name}" allow="autoplay; fullscreen; clipboard-write; local-network-access"></iframe><div class="rz" title="Drag to resize"></div>`;
   p.style.width=clampW(s.w)+'px';p.style.height=s.h+'px';ws.insertBefore(p,add);els[t.id]=p}
 /* Order is set with CSS order, never by moving nodes: moving an iframe in the DOM reloads it (and would stop the music). */
 function apply(){L.forEach((s,i)=>{els[s.id].style.order=i});add.style.order=L.length;add.hidden=L.length>=TOOLS.length;ws.classList.toggle('empty',!L.length);save()}

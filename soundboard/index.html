@@ -51,6 +51,24 @@ select{min-height:44px;border-radius:10px;background:#1b0f16;border:1px solid va
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .b{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#ffffff0d}
 .b:hover{background:#ffffff1a}
+.dc{margin-top:16px;background:#ffffff08;border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.dch{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.dch .grow{flex:1}
+.dch[hidden],.row[hidden]{display:none}
+.scs>p,.grid>p{grid-column:1/-1;margin:0}
+#dstat{font-size:15px}
+.dbtn{background:#5865f2;border-color:#5865f2;color:#fff;font-weight:700}
+.dbtn:hover{background:#4752c4}
+.dg{margin-top:12px}.dg>strong{font-size:14px;color:var(--mut)}
+.dvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dv{display:grid;text-align:left;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d}
+.dv:hover{border-color:#5865f2}
+.dv small{color:var(--mut);font-size:13px}
+.dv[aria-pressed=true]{background:#5865f2;border-color:#5865f2;color:#fff}.dv[aria-pressed=true] small{color:#e0e3ff}
+.dv:disabled{opacity:.4;cursor:not-allowed}
+#dhelp{font-size:15px;margin-top:10px}#dhelp ol{margin:6px 0;padding-left:22px}#dhelp code{background:#ffffff14;padding:1px 6px;border-radius:6px}
+#dhelp a{color:var(--acc)}
+#dport{width:90px;min-height:36px;border-radius:8px;background:#1b0f16;border:1px solid var(--line);padding:0 8px}
 @media(max-width:760px){.sg{grid-template-columns:1fr}.ros{max-width:340px}}
 @media(max-width:480px){.tx{grid-template-columns:1fr}}
 </style>
@@ -81,6 +99,17 @@ select{min-height:44px;border-radius:10px;background:#1b0f16;border:1px solid va
         <button class="b" id="stopm">Stop music (Esc)</button>
         <button class="b" id="silence">Silence everything</button>
         <button class="b" id="fxnow">Play sound now</button>
+      </div>
+      <div class="dc" id="dc">
+        <div class="dch"><button class="b dbtn" id="dconn">Connect to Discord</button><span class="mut grow" id="dstat" role="status"></span></div>
+        <div id="dlist" hidden></div>
+        <div class="dch" id="dctl" hidden style="margin-top:10px"><label class="chk grow"><input type="checkbox" id="dhear">Also play on this computer</label><button class="b" id="dleave">Leave voice</button></div>
+        <div id="dhelp" class="mut" hidden>
+          The soundboard reaches Discord through a small bridge program on this computer, and it isn't running.
+          <ol><li>Open a terminal in the <code>dm-tools/discord-bridge</code> folder.</li><li>Run <code>npm start</code> and leave it open.</li><li>Click Connect to Discord again.</li></ol>
+          First time? Follow the <a href="https://github.com/VincentCarlino/dm-tools/tree/main/discord-bridge#readme" target="_blank" rel="noopener">bridge setup guide</a> (about ten minutes). Use Chrome, Edge or Firefox; Safari blocks this.
+          <div class="dch" style="margin-top:8px"><label>Bridge port <input id="dport" inputmode="numeric" maxlength="5"></label></div>
+        </div>
       </div>
     </div>
   </div>
@@ -344,11 +373,11 @@ for(const x of[...AM,...FX])x.ready=new Promise(r=>x._r=r);
 
 /* ---------- live engine ---------- */
 let ctx=null,cur=null;const M={},AS={};
-function ac(){if(ctx)return ctx;ctx=new AudioContext();const g=v=>{const x=ctx.createGain();x.gain.value=v;return x};
+function ac(){if(ctx)return ctx;try{ctx=new AudioContext({sampleRate:48000,latencyHint:'playback'})}catch(e){ctx=new AudioContext()}const g=v=>{const x=ctx.createGain();x.gain.value=v;return x};
   M.master=g(+$('#vMaster').value);M.music=g(+$('#vMusic').value);M.amb=g(+$('#vAmb').value);M.sfx=g(+$('#vFx').value);
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
   M.an=ctx.createAnalyser();M.an.fftSize=1024;M.an.smoothingTimeConstant=.82;
-  for(const k of['amb','sfx'])M[k].connect(M.master);M.master.connect(comp);comp.connect(M.an);M.an.connect(ctx.destination);
+  for(const k of['amb','sfx'])M[k].connect(M.master);M.master.connect(comp);comp.connect(M.an);M.local=g(1);M.an.connect(M.local);M.local.connect(ctx.destination);
   /* music effects: music -> dry + (two crossfading reverbs) -> muffle lowpass -> master */
   M.eq=mkEq(ctx);M.eqIn=M.eq[0];M.eq[M.eq.length-1].connect(M.music);setEq(M.eq);
   M.dry=g(1);M.wet=g(0);M.mf=ctx.createBiquadFilter();M.mf.frequency.value=20000;M.mf.Q.value=.6;
@@ -659,6 +688,61 @@ $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target
     const newLinks=(d.links||[]).filter(x=>x&&typeof x.url==='string'&&/^https?:\/\//.test(x.url)&&!ST.urls.some(u=>u.id===x.id));merge('urls',newLinks,x=>true);
     save();for(const r of newLinks)await urlItem(r);drawTracks();drawAmbs();drawLib();drawPls();drawPresets();setStatus(`Imported ${n} item${n===1?'':'s'}.`)}
   catch(x){setStatus('That file is not a soundboard export.')}});
+
+/* ---------- Discord: stream the final mix to the bridge on this computer (see discord-bridge/) ---------- */
+/* An AudioWorklet taps the mix after the compressor and sends 48 kHz 16-bit stereo PCM in 40 ms chunks. */
+const TAP=`class T extends AudioWorkletProcessor{constructor(){super();this.on=false;this.port.onmessage=e=>{this.on=e.data};this.step=sampleRate/48000;this.t=0;this.pl=0;this.pr=0;this.b=new Int16Array(3840);this.n=0}
+put(l,r){const b=this.b;b[this.n++]=(l<-1?-1:l>1?1:l)*32767;b[this.n++]=(r<-1?-1:r>1?1:r)*32767;if(this.n>=b.length){this.port.postMessage(b.buffer,[b.buffer]);this.b=new Int16Array(3840);this.n=0}}
+process(i){const x=i[0];if(!this.on||!x||!x.length)return true;const L=x[0],R=x[1]||x[0],N=L.length;
+if(this.step===1){for(let k=0;k<N;k++)this.put(L[k],R[k])}
+else{let t=this.t;while(t<N-1){const i0=Math.floor(t),f=t-i0,a=i0<0?this.pl:L[i0],b=L[i0+1],c=i0<0?this.pr:R[i0],d=R[i0+1];this.put(a+(b-a)*f,c+(d-c)*f);t+=this.step}this.t=t-N;this.pl=L[N-1];this.pr=R[N-1]}
+return true}}registerProcessor('dm-tap',T)`;
+const DC={ws:null,want:false,guilds:null,cur:null,picking:false,tap:null,tapP:null,retry:null,bot:null,invite:null,
+  port:(()=>{try{return +localStorage.getItem('dmtools.discord.port')||6789}catch(e){return 6789}})()};
+const dstat=t=>{$('#dstat').textContent=t};
+const dsend=m=>{if(DC.ws&&DC.ws.readyState===1)DC.ws.send(JSON.stringify(m))};
+function tapSetup(){if(DC.tapP)return DC.tapP;return DC.tapP=(async()=>{const url=URL.createObjectURL(new Blob([TAP],{type:'text/javascript'}));
+  await ctx.audioWorklet.addModule(url);URL.revokeObjectURL(url);
+  const n=new AudioWorkletNode(ctx,'dm-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'}),z=ctx.createGain();z.gain.value=0;
+  M.an.connect(n);n.connect(z);z.connect(ctx.destination);/* the silent path keeps the tap running */
+  n.port.onmessage=e=>{const w=DC.ws;if(w&&w.readyState===1&&DC.cur&&w.bufferedAmount<262144)w.send(e.data)};DC.tap=n;return n})()}
+async function tapOn(on){if(!ctx)return;if(on){try{await tapSetup()}catch(e){dstat("This browser can't capture the soundboard's audio. Try Chrome, Edge or Firefox.");return}}if(DC.tap)DC.tap.port.postMessage(!!on);localMon()}
+function localMon(){if(!ctx)return;M.local.gain.setTargetAtTime(!DC.cur||$('#dhear').checked?1:0,ctx.currentTime,.05)}
+function dconnect(){ac();ctx.resume().catch(()=>{});DC.want=true;clearTimeout(DC.retry);
+  if(DC.ws&&DC.ws.readyState<2){dsend({t:'list'});return}
+  dstat('Looking for the Discord bridge on this computer…');$('#dhelp').hidden=true;
+  let ws,opened=false;try{ws=new WebSocket(`ws://127.0.0.1:${DC.port}`)}catch(e){bridgeMissing();return}
+  DC.ws=ws;ws.binaryType='arraybuffer';
+  ws.onopen=()=>{opened=true;drawDc()};
+  ws.onmessage=e=>{if(typeof e.data!=='string')return;let m;try{m=JSON.parse(e.data)}catch(x){return}onBridge(m)};
+  ws.onclose=()=>{if(DC.ws!==ws)return;const was=opened;DC.ws=null;DC.cur=null;DC.guilds=null;tapOn(false);
+    if(!was){bridgeMissing();return}
+    if(DC.want){dstat('Lost the Discord bridge. Reconnecting…');DC.retry=setTimeout(dconnect,3000)}else dstat('');drawDc()}}
+function bridgeMissing(){DC.want=false;$('#dhelp').hidden=false;$('#dport').value=DC.port;dstat("The Discord bridge isn't running on this computer.");drawDc()}
+function onBridge(m){
+  if(m.t==='status'){DC.bot=m.bot||null;DC.invite=typeof m.invite==='string'&&m.invite.startsWith('https://discord.com/')?m.invite:null;
+    if(m.connected){DC.cur=m.connected;DC.picking=false;dsend({t:'claim'});tapOn(true);dstat(`Playing in ${m.connected.channel} · ${m.connected.guild}`)}
+    else{DC.cur=null;tapOn(false);
+      if(DC.bot&&DC.bot.error)dstat(DC.bot.error);
+      else if(DC.bot&&!DC.bot.ready)dstat('The bridge is logging in to Discord…');
+      else{dstat(m.dry?'Dry run: pick the test channel to record to dry-run.wav.':`Connected as ${DC.bot?DC.bot.name:'your bot'}. Pick a voice channel.`);dsend({t:'list'})}}
+    drawDc()}
+  else if(m.t==='channels'){DC.guilds=Array.isArray(m.guilds)?m.guilds:[];drawDc()}
+  else if(m.t==='changed'){if(DC.guilds)dsend({t:'list'})}
+  else if(m.t==='joining')dstat('Joining…');
+  else if(m.t==='error'){dstat(String(m.message||'Something went wrong.'));drawDc()}}
+function drawDc(){const open=!!(DC.ws&&DC.ws.readyState===1);
+  $('#dconn').textContent=!open?'Connect to Discord':DC.cur?(DC.picking?'Hide channels':'Change channel'):'Refresh channels';
+  $('#dctl').hidden=!DC.cur;
+  const L=$('#dlist'),show=open&&DC.guilds&&(!DC.cur||DC.picking);L.hidden=!show;if(!show)return;
+  L.innerHTML=DC.guilds.length?DC.guilds.map(g=>`<div class="dg"><strong>${esc(g.name)}</strong><div class="dvs">${(g.channels||[]).length?g.channels.map(c=>{const mem=Array.isArray(c.members)?c.members:[];
+      return`<button class="dv" data-g="${esc(g.id)}" data-c="${esc(c.id)}" aria-pressed="${!!(DC.cur&&DC.cur.channelId===c.id)}"${c.canJoin===false?' disabled title="The bot needs Connect and Speak permission here"':''}>${esc(c.name)}<small>${mem.length?esc(mem.length+' here: '+mem.slice(0,3).join(', ')+(mem.length>3?'…':'')):'Empty'}</small></button>`}).join(''):'<span class="mut">No voice channels the bot can see.</span>'}</div></div>`).join('')
+    :`<p class="mut">The bot isn't in any server yet.${DC.invite?` <a href="${esc(DC.invite)}" target="_blank" rel="noopener" style="color:var(--acc)">Invite it to your server</a>, then press Refresh channels.`:''}</p>`}
+$('#dconn').addEventListener('click',()=>{if(DC.ws&&DC.ws.readyState===1){if(DC.cur)DC.picking=!DC.picking;dsend({t:'list'});drawDc()}else dconnect()});
+$('#dlist').addEventListener('click',e=>{const b=e.target.closest('.dv');if(!b||b.disabled)return;ac();ctx.resume().catch(()=>{});tapSetup().catch(()=>{});dsend({t:'join',guildId:b.dataset.g,channelId:b.dataset.c})});
+$('#dleave').addEventListener('click',()=>dsend({t:'leave'}));
+$('#dhear').addEventListener('change',localMon);
+$('#dport').addEventListener('change',e=>{const v=Math.round(+e.target.value);if(v>0&&v<65536){DC.port=v;try{localStorage.setItem('dmtools.discord.port',v)}catch(x){}}else e.target.value=DC.port});
 
 /* ---------- visualizer ---------- */
 const cv=$('#viz'),g2=cv.getContext('2d');let VW=0;const FD=new Uint8Array(512);

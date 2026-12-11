@@ -1,2 +1,6 @@
 .DS_Store
 node_modules/
+
+discord-bridge/.env
+discord-bridge/node_modules/
+discord-bridge/dry-run.wav
